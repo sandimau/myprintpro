@@ -27,63 +27,99 @@
                                     </tr>
                                 </thead>
                                 <tbody>
+                                    @if ($penggajian->member->jenis === 'freelance')
+                                        <tr>
+                                            <td>Total Hari</td>
+                                            <td class="text-right">{{ number_format($penggajian->pokok, 0, ',', '.') }} hari</td>
+                                        </tr>
+                                        @if ((float) $penggajian->member->upah != 0)
+                                            <tr>
+                                                <td>Upah per Hari</td>
+                                                <td class="text-right">{{ number_format($penggajian->member->upah, 0, ',', '.') }}</td>
+                                            </tr>
+                                        @endif
+                                    @endif
+                                    @if ($penggajian->member->jenis !== 'freelance' || (float) $gajiPokok != 0)
                                     <tr>
                                         <td>Gaji Pokok</td>
                                         <td class="text-right">{{ number_format($gajiPokok, 0, ',', '.') }}</td>
                                     </tr>
+                                    @endif
+                                    @if ($penggajian->member->jenis !== 'freelance' || (float) $penggajian->lama_kerja != 0)
                                     <tr>
                                         <td>Tunjangan Lama Kerja</td>
                                         <td class="text-right">{{ number_format($penggajian->lama_kerja, 0, ',', '.') }}
                                         </td>
                                     </tr>
+                                    @endif
+                                    @if ($penggajian->member->jenis !== 'freelance' || (float) $penggajian->bagian != 0)
                                     <tr>
                                         <td>Tunjangan Bagian</td>
                                         <td class="text-right">{{ number_format($penggajian->bagian, 0, ',', '.') }}</td>
                                     </tr>
+                                    @endif
+                                    @if ($penggajian->member->jenis !== 'freelance' || (float) $penggajian->performance != 0)
                                     <tr>
                                         <td>Tunjangan Performance</td>
                                         <td class="text-right">{{ number_format($penggajian->performance, 0, ',', '.') }}
                                         </td>
                                     </tr>
+                                    @endif
+                                    @if ($penggajian->member->jenis !== 'freelance' || (float) $penggajian->transportasi != 0)
                                     <tr>
                                         <td>Tunjangan transportasi</td>
                                         <td class="text-right">{{ number_format($penggajian->transportasi, 0, ',', '.') }}
                                         </td>
                                     </tr>
+                                    @endif
+                                    @if ($penggajian->member->jenis !== 'freelance' || (float) $penggajian->komunikasi != 0)
                                     <tr>
                                         <td>Tunjangan komunikasi</td>
                                         <td class="text-right">{{ number_format($penggajian->komunikasi, 0, ',', '.') }}
                                         </td>
                                     </tr>
+                                    @endif
+                                    @if ($penggajian->member->jenis !== 'freelance' || (float) $penggajian->kehadiran != 0)
                                     <tr>
                                         <td>Tunjangan Kehadiran</td>
                                         <td class="text-right">{{ number_format($penggajian->kehadiran, 0, ',', '.') }}
                                         </td>
                                     </tr>
+                                    @endif
+                                    @if ($penggajian->member->jenis !== 'freelance' || filled($penggajian->lain_lain))
                                     <tr>
                                         <td>Tunjangan lainnya</td>
                                         <td class="text-right">{{ $penggajian->lain_lain }}
                                         </td>
                                     </tr>
+                                    @endif
+                                    @if ($penggajian->member->jenis !== 'freelance' || (float) $penggajian->jumlah_lain != 0)
                                     <tr>
                                         <td>Tunjangan Jumlah lainnya</td>
                                         <td class="text-right">{{ number_format($penggajian->jumlah_lain, 0, ',', '.') }}
                                         </td>
                                     </tr>
+                                    @endif
+                                    @if ($penggajian->member->jenis !== 'freelance' || (float) $penggajian->lembur != 0)
                                     <tr>
                                         <td>Tunjangan lembur {{ number_format($penggajian->jam_lembur, 0, ',', '.') }}</td>
                                         <td class="text-right">{{ number_format($penggajian->lembur, 0, ',', '.') }}</td>
                                     </tr>
+                                    @endif
+                                    @if ($penggajian->member->jenis !== 'freelance' || (float) $penggajian->kasbon != 0)
                                     <tr>
                                         <td>Kasbon</td>
                                         <td class="text-right inline-block">
                                             {{ number_format($penggajian->kasbon, 0, ',', '.') }}
                                         </td>
                                     </tr>
+                                    @endif
+                                    @if ($penggajian->member->jenis !== 'freelance' || (float) $penggajian->bonus != 0)
                                     <tr>
                                         <td>Bonus</td>
                                         <td class="text-right">{{ number_format($penggajian->bonus, 0, ',', '.') }}</td>
                                     </tr>
+                                    @endif
                                 </tbody>
                             </table>
                             <hr>

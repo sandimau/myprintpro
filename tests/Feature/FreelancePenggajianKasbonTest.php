@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\PenggajianController;
 use App\Models\Member;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
@@ -231,11 +232,24 @@ class FreelancePenggajianKasbonTest extends TestCase
             'member_id' => $memberId, 'akun_detail_id' => $akunId,
             'pokok' => 3, 'jam_lembur' => 0, 'lembur' => 0,
             'kasbon' => 0, 'jumlah_lain' => 0, 'total' => 300000,
+            'created_at' => now(),
         ]);
 
         $slip = app(PenggajianController::class)->slip(\App\Models\Penggajian::findOrFail($penggajianId));
 
         $this->assertSame(300000, $slip->getData()['gajiPokok']);
+        $template = file_get_contents(resource_path('views/admin/penggajians/slip.blade.php'));
+        $content = explode('@endsection', explode("@section('content')", $template, 2)[1], 2)[0];
+        $html = Blade::render($content, $slip->getData());
+        $this->assertStringContainsString('Total Hari', $html);
+        $this->assertStringContainsString('3 hari', $html);
+        $this->assertStringContainsString('Upah per Hari', $html);
+        $this->assertStringContainsString('100.000', $html);
+        $this->assertStringContainsString('300.000', $html);
+        $this->assertStringNotContainsString('Tunjangan Lama Kerja', $html);
+        $this->assertStringNotContainsString('Tunjangan lembur', $html);
+        $this->assertStringNotContainsString('Kasbon</td>', $html);
+        $this->assertStringNotContainsString('Bonus</td>', $html);
     }
 
     public function test_employee_slip_keeps_saved_base_pay(): void
