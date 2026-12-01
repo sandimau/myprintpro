@@ -387,6 +387,12 @@
                     @endcan
                 @endrole
                 @can('akun_detail_access')
+                    @role('super')
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->is('admin/tutup-buku-tahunan') ? 'active' : '' }}"
+                                href="{{ route('tutup-buku-tahunan.index') }}">Tutup Buku Tahunan</a>
+                        </li>
+                    @endrole
                     <li class="nav-item">
                         <a class="nav-link {{ request()->is('akunDetails*') ? 'active' : '' }}"
                             href="{{ route('akunDetail.kas') }}">

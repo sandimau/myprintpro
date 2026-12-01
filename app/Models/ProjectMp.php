@@ -20,6 +20,10 @@ class ProjectMp extends Model
 
     protected $guarded = [];
 
+    protected $casts = [
+        'is_urgent' => 'boolean',
+    ];
+
     public function marketplace()
     {
         return $this->belongsTo(Marketplace::class);

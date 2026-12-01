@@ -176,6 +176,9 @@
                                                                         $nominal .
                                                                         '</span>';
                                                                     $tampilan .= $pemprosesBadge;
+                                                                    if ($order->is_urgent) {
+                                                                        $tampilan .= "<span class='badge bg-danger text-white'>URGENT</span>";
+                                                                    }
                                                                     $tampilan .=
                                                                         "<span class='text-default order-card-customer'>" .
                                                                         $konsumen->nama .

@@ -41,6 +41,9 @@
                                 </span>
                             @endif
                             <span class="projectmp-nota">{{ $projectMp->nota }}</span>
+                            @if ($projectMp->is_urgent)
+                                <span class="badge bg-danger">URGENT</span>
+                            @endif
                             <button type="button" class="btn btn-sm btn-light border copy-drive-link"
                                 data-copy-text="{{ $judulProject }}" title="Salin judul">
                                 <i class='bx bx-copy'></i>
@@ -53,6 +56,17 @@
                     </div>
 
                     <div class="d-flex flex-wrap align-items-end gap-2">
+                        @if ($canEditCabang && !$isMarketingOnly)
+                            <form action="{{ route('projectMp.urgent', $projectMp->id) }}" method="post">
+                                @csrf
+                                @method('patch')
+                                <input type="hidden" name="is_urgent" value="{{ $projectMp->is_urgent ? 0 : 1 }}">
+                                <button type="submit" class="btn btn-sm {{ $projectMp->is_urgent ? 'btn-outline-secondary' : 'btn-outline-danger' }} rounded-pill">
+                                    <i class="bx bx-{{ $projectMp->is_urgent ? 'x' : 'alarm-exclamation' }}"></i>
+                                    {{ $projectMp->is_urgent ? 'Hapus Urgent' : 'Tandai Urgent' }}
+                                </button>
+                            </form>
+                        @endif
                         @if ($projectMpdetails->isNotEmpty() || $orderDetails->isNotEmpty())
                             <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" onclick="cetakSemuaJo()">Cetak Semua JO</button>
                         @endif

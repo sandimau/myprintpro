@@ -80,7 +80,7 @@ class ProjectMpController extends Controller
             ->get();
 
         $urgentProjectIds = $details
-            ->filter(fn ($detail) => strtoupper(trim($detail->projectMp?->pemproses?->nama ?? '')) === 'URG')
+            ->filter(fn ($detail) => $detail->projectMp?->is_urgent)
             ->pluck('project_id')
             ->unique();
 
@@ -123,6 +123,19 @@ class ProjectMpController extends Controller
         }
 
         return redirect('/admin/projectMpDetail/' . $projectMp->id)->withSuccess(__('Pemproses updated successfully.'));
+    }
+
+    public function updateUrgent(Request $request, ProjectMp $projectMp)
+    {
+        abort_if(Gate::denies('marketplace_access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+        abort_if(is_marketing_only(), Response::HTTP_FORBIDDEN, '403 Forbidden');
+        abort_unless_can_edit_cabang($projectMp->cabang_id);
+
+        $validated = $request->validate(['is_urgent' => 'required|boolean']);
+        $projectMp->update(['is_urgent' => (bool) $validated['is_urgent']]);
+
+        return redirect()->route('projectmp.detail', $projectMp->id)
+            ->withSuccess($projectMp->is_urgent ? 'Order ditandai urgent.' : 'Tanda urgent dihapus.');
     }
 
     /**

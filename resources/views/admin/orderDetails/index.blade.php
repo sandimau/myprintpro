@@ -24,6 +24,9 @@
                     <div class="order-detail-heading min-w-0">
                         <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
                             <span class="order-nota">{{ $order->nota }}</span>
+                            @if ($order->is_urgent)
+                                <span class="badge bg-danger">URGENT</span>
+                            @endif
                             <button type="button" class="btn btn-sm btn-light border copy-order-title"
                                 data-copy-text="{{ $judulOrder }}" title="Salin judul">
                                 <i class='bx bx-copy'></i>
@@ -47,6 +50,17 @@
                     </div>
 
                     <div class="d-flex flex-wrap align-items-end justify-content-end gap-2">
+                        @if ($canEditCabang && !$isMarketingOnly)
+                            <form action="{{ route('order.urgent', $order->id) }}" method="post">
+                                @csrf
+                                @method('patch')
+                                <input type="hidden" name="is_urgent" value="{{ $order->is_urgent ? 0 : 1 }}">
+                                <button type="submit" class="btn btn-sm {{ $order->is_urgent ? 'btn-outline-secondary' : 'btn-outline-danger' }} rounded-pill">
+                                    <i class="bx bx-{{ $order->is_urgent ? 'x' : 'alarm-exclamation' }}"></i>
+                                    {{ $order->is_urgent ? 'Hapus Urgent' : 'Tandai Urgent' }}
+                                </button>
+                            </form>
+                        @endif
                         <div class="order-pemproses-box">
                             <label class="form-label small text-secondary mb-1">Status</label>
                             @if (($canEditCabang ?? false) && !($isMarketingOnly ?? false))

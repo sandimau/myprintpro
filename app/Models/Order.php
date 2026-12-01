@@ -23,6 +23,10 @@ class Order extends Model
 
     protected $guarded = [];
 
+    protected $casts = [
+        'is_urgent' => 'boolean',
+    ];
+
     protected static function boot()
     {
         parent::boot();

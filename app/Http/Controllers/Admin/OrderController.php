@@ -528,7 +528,7 @@ class OrderController extends Controller
             ->get();
 
         $urgentOrderIds = $details
-            ->filter(fn ($detail) => strtoupper(trim($detail->order?->pemproses?->nama ?? '')) === 'URG')
+            ->filter(fn ($detail) => $detail->order?->is_urgent)
             ->pluck('order_id')
             ->unique();
 
@@ -573,6 +573,20 @@ class OrderController extends Controller
         }
 
         return redirect('/admin/order/' . $order->id . '/detail')->withSuccess(__('Pemproses updated successfully.'));
+    }
+
+    public function updateUrgent(Request $request, Order $order)
+    {
+        abort_if(Gate::denies('order_detail_access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+        abort_if(is_marketing_only(), Response::HTTP_FORBIDDEN, '403 Forbidden');
+        abort_unless_can_edit_cabang($order->cabang_id);
+
+        $validated = $request->validate(['is_urgent' => 'required|boolean']);
+        // Hindari hook saving Order yang menghitung ulang total saat hanya mengubah prioritas.
+        Order::whereKey($order->id)->update(['is_urgent' => (bool) $validated['is_urgent']]);
+
+        return redirect()->route('order.detail', $order->id)
+            ->withSuccess($validated['is_urgent'] ? 'Order ditandai urgent.' : 'Tanda urgent dihapus.');
     }
 
     public function edit(Order $order)

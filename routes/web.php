@@ -148,6 +148,11 @@ Route::group(['namespace' => 'App\Http\Controllers'], function()
 
             Route::resource('akunKategoris', 'AkunKategoriController');
 
+            Route::get('/tutup-buku-tahunan', 'TutupBukuTahunanController@index')
+                ->middleware(['role:super', 'can:akun_detail_access'])->name('tutup-buku-tahunan.index');
+            Route::post('/tutup-buku-tahunan', 'TutupBukuTahunanController@store')
+                ->middleware(['role:super', 'can:akun_detail_access'])->name('tutup-buku-tahunan.store');
+
             // member
             Route::resource('members', 'MemberController');
             Route::get('/nonaktif', 'MemberController@nonaktif')->name('members.nonaktif');
@@ -403,6 +408,7 @@ Route::group(['namespace' => 'App\Http\Controllers'], function()
             Route::patch('/orderDetail/{detail}/status', 'OrderDetailController@updateStatus')->name('orderDetail.status');
             Route::patch('/orderDetail/{detail}/next-status', 'OrderDetailController@advanceStatus')->name('orderDetail.nextStatus');
             Route::patch('/order/{order}/pemproses', 'OrderController@updatePemproses')->name('order.pemproses');
+            Route::patch('/order/{order}/urgent', 'OrderController@updateUrgent')->name('order.urgent');
             Route::patch('/orderDetail/{detail}/pemproses', 'OrderDetailController@updatePemproses')->name('orderDetail.pemproses');
             Route::get('/orderDetail/{detail}/edit', 'OrderDetailController@edit')->name('orderDetail.edit');
             Route::patch('/orderDetail/{detail}/update', 'OrderDetailController@update')->name('orderDetail.update');
@@ -457,6 +463,7 @@ Route::group(['namespace' => 'App\Http\Controllers'], function()
             Route::patch('/projectMpDetail/{projectMp}/status', 'ProjectMpDetailController@updateStatus')->name('projectMpDetail.status');
             Route::patch('/projectMpDetail/{detail}/next-status', 'ProjectMpDetailController@advanceStatus')->name('projectMpDetail.nextStatus');
             Route::patch('/projectMp/{projectMp}/pemproses', 'ProjectMpController@updatePemproses')->name('projectMp.pemproses');
+            Route::patch('/projectMp/{projectMp}/urgent', 'ProjectMpController@updateUrgent')->name('projectMp.urgent');
             Route::patch('/projectMpDetail/{detail}/pemproses', 'ProjectMpDetailController@updatePemproses')->name('projectMpDetail.pemproses');
             Route::get('/projectMpDetail/{detail}/gambar', 'ProjectMpDetailController@gambar')->name('projectMpDetail.gambar');
             Route::post('/projectMpDetail/upload', 'ProjectMpDetailController@upload')->name('projectMpDetail.upload');
