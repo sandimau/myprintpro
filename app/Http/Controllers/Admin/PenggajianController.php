@@ -105,7 +105,7 @@ class PenggajianController extends Controller
             }
         }
 
-        $kas = AkunDetail::pluck('nama', 'id')->prepend('select kas', '')->toArray();
+        $kas = AkunDetail::kas()->pluck('nama', 'id')->prepend('select kas', '')->toArray();
         return view('admin.penggajians.create', compact('member', 'kas', 'bagian', 'level', 'lamaKerja', 'tBagian', 'performance', 'transportasi', 'gaji', 'jmlLembur', 'totalLembur', 'totalKasbon', 'tunjanganKehadiran', 'jumlahAbsenTidakCuti', 'periodeMulai', 'periodeSelesai'));
     }
 
@@ -219,7 +219,7 @@ class PenggajianController extends Controller
         $upahSebelumPotongan = (int) $totalTagihan + (int) $totalLembur;
         $totalKasbon = min($saldoKasbon, 500000, max(0, $upahSebelumPotongan));
 
-        $kas = AkunDetail::pluck('nama', 'id')->prepend('select kas', '')->toArray();
+        $kas = AkunDetail::kas()->pluck('nama', 'id')->prepend('select kas', '')->toArray();
         return view('admin.penggajians.createFreelance', compact(
             'member',
             'kas',
