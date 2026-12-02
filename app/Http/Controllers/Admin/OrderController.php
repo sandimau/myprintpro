@@ -184,6 +184,7 @@ class OrderController extends Controller
             'produks.nama as varian',
             'produks.id',
             'produk_kategoris.nama as kategori',
+            DB::raw('COALESCE(produks.harga_beli_hpp, (SELECT harga FROM belanja_details WHERE produk_id = produks.id ORDER BY id DESC LIMIT 1)) as harga_beli'),
             DB::raw('COALESCE((SELECT harga FROM belanja_details WHERE produk_id = produks.id ORDER BY created_at DESC LIMIT 1), produk_models.harga) as harga')
         )
             ->join('produk_models', 'produks.produk_model_id', '=', 'produk_models.id')

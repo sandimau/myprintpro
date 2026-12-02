@@ -275,11 +275,7 @@
 
                     //set harga
                     let harga = document.getElementById("harga" + i);
-                    if (result.harga_beli) {
-                        harga.value = result.harga_beli;
-                    } else {
-                        harga.value = result.harga;
-                    }
+                    harga.value = result.harga_beli ?? 0;
                     harga.onchange = function() {
                         updateHarga(i);
                     };
