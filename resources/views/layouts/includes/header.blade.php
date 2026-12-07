@@ -93,6 +93,20 @@
                             <div class="text-muted" style="font-size:.75rem;">{{ Auth::user()->email ?? '' }}</div>
                         </div>
                         <div class="p-1">
+                            @php
+                                $memberWfh = \App\Models\Member::aktif()
+                                    ->where('user_id', Auth::id())
+                                    ->where('tipe_kerja', 'wfh')
+                                    ->first();
+                            @endphp
+                            @if ($memberWfh)
+                            <a class="dropdown-item" href="{{ route('members.absenWfh', $memberWfh->id) }}">
+                                <svg class="icon me-2">
+                                    <use xlink:href="{{ asset('icons/coreui.svg#cil-calendar-check') }}"></use>
+                                </svg>
+                                {{ __('Absensi WFH') }}
+                            </a>
+                            @endif
                             @unless (user_has_role_insensitive('konten'))
                             <a class="dropdown-item" href="{{ route('whattodo') }}">
                                 <svg class="icon me-2">

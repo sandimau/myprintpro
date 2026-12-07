@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Member;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -40,6 +41,16 @@ class RestrictKontenRole
         } elseif ($request->routeIs(...$sharedKontenRoutes)) {
             abort_unless(
                 $user->can('konten_jadwal_access') || $user->can('konten_proses_access'),
+                403
+            );
+        } elseif ($request->routeIs('members.absenWfh', 'members.absenWfhStore')) {
+            $member = $request->route('member');
+            abort_unless(
+                $member instanceof Member
+                    && (int) $member->user_id === (int) $user->id
+                    && $member->jenis === 'karyawan'
+                    && (int) $member->status === 1
+                    && $member->tipe_kerja === 'wfh',
                 403
             );
         } elseif ($request->routeIs('desain.*', 'hpp.*')) {

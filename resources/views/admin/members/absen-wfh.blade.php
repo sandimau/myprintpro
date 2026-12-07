@@ -12,7 +12,7 @@
                     <h5 class="card-title">Absen WFH</h5>
                     <h6 class="card-subtitle mb-2 text-muted">{{ $member->nama_lengkap }}</h6>
                 </div>
-                <a href="{{ route('members.index') }}" class="btn btn-secondary" data-modal-skip>Kembali</a>
+                <a href="{{ route(user_has_role_insensitive('konten') ? konten_landing_route() : ((int) $member->user_id === (int) auth()->id() ? 'whattodo' : 'members.index')) }}" class="btn btn-secondary" data-modal-skip>Kembali</a>
             </div>
         </div>
         <div class="card-body">
@@ -91,4 +91,3 @@
         </div>
     </div>
 @endsection
-
