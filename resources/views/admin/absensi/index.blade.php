@@ -42,8 +42,17 @@
                         <label class="form-label">Tahun</label>
                         <input type="number" name="tahun" class="form-control" value="{{ request('tahun', date('Y')) }}" min="2020" max="2030">
                     </div>
-                    <div class="col-md-2 d-flex align-items-end">
+                    <div class="col-md-2">
+                        <label class="form-label">Dari</label>
+                        <input type="date" name="tanggal_dari" class="form-control" value="{{ request('tanggal_dari') }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Sampai</label>
+                        <input type="date" name="tanggal_sampai" class="form-control" value="{{ request('tanggal_sampai') }}">
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end gap-2">
                         <button type="submit" class="btn btn-secondary">Filter</button>
+                        <a href="{{ route('absensi.index') }}" class="btn btn-outline-secondary">Reset</a>
                     </div>
                 </form>
                 {{ $absensis->links() }}
@@ -57,6 +66,7 @@
                                 <th>Absensi</th>
                                 <th>Keterangan</th>
                                 <th>Jam Masuk</th>
+                                <th>Jam Pulang</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -69,6 +79,7 @@
                                     <td><span class="badge bg-{{ $item->jenis == 'cuti' ? 'info' : ($item->jenis == 'terlambat' ? 'warning' : 'secondary') }}">{{ ucfirst($item->jenis) }}</span></td>
                                     <td>{{ $item->keterangan ?? '-' }}</td>
                                     <td>{{ $item->jam_masuk ?? '-' }}</td>
+                                    <td>{{ $item->jam_pulang ?? '-' }}</td>
                                     <td>
                                         <form action="{{ route('absensi.destroy', $item) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus absensi ini?')">
                                             @csrf

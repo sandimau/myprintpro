@@ -7,6 +7,7 @@ use App\Http\Controllers\LinkController;
 use App\Http\Controllers\Admin\LinkPageController;
 use App\Http\Controllers\Webhook\ShopeeLivePushController;
 use App\Http\Controllers\Cron\AsetPenyusutanController;
+use App\Http\Controllers\Cron\AbsensiJamPulangController;
 
 /*
 |--------------------------------------------------------------------------
@@ -65,6 +66,9 @@ Route::get('/absensi/sync', [\App\Http\Controllers\Admin\AbsensiController::clas
 
 // Cron eksternal: penyusutan aset tetap bulanan.
 Route::get('/cron/aset-penyusutan', AsetPenyusutanController::class)->name('cron.aset.penyusutan');
+
+// Cron eksternal: melengkapi kolom jam pulang absensi dari API absensi.
+Route::get('/cron/absensi-jam-pulang', AbsensiJamPulangController::class)->name('cron.absensi.jam.pulang');
 
 /**
  * Auth Routes

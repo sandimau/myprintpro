@@ -226,14 +226,24 @@ class AbsensiController extends Controller
         if ($request->member_id) {
             $query->where('member_id', $request->member_id);
         }
-        if ($request->bulan) {
-            $query->whereMonth('tanggal', $request->bulan);
-        }
-        if ($request->tahun) {
-            $query->whereYear('tanggal', $request->tahun);
+        // Filter rentang tanggal lebih diutamakan; hindari bentrok dengan filter bulan/tahun.
+        if ($request->filled('tanggal_dari') || $request->filled('tanggal_sampai')) {
+            if ($request->filled('tanggal_dari')) {
+                $query->whereDate('tanggal', '>=', $request->tanggal_dari);
+            }
+            if ($request->filled('tanggal_sampai')) {
+                $query->whereDate('tanggal', '<=', $request->tanggal_sampai);
+            }
+        } else {
+            if ($request->bulan) {
+                $query->whereMonth('tanggal', $request->bulan);
+            }
+            if ($request->tahun) {
+                $query->whereYear('tanggal', $request->tahun);
+            }
         }
 
-        $absensis = $query->paginate(20);
+        $absensis = $query->paginate(20)->withQueryString();
         $members = Member::where('status', 1)->orderBy('nama_lengkap')->get();
 
         return view('admin.absensi.index', compact('absensis', 'members'));
