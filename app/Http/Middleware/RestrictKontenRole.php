@@ -48,7 +48,7 @@ class RestrictKontenRole
             abort_unless(
                 $member instanceof Member
                     && (int) $member->user_id === (int) $user->id
-                    && $member->jenis === 'karyawan'
+                    && in_array($member->jenis, ['karyawan', 'freelance'], true)
                     && (int) $member->status === 1
                     && $member->tipe_kerja === 'wfh',
                 403

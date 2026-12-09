@@ -94,7 +94,8 @@
                         </div>
                         <div class="p-1">
                             @php
-                                $memberWfh = \App\Models\Member::aktif()
+                                $memberWfh = \App\Models\Member::where('status', 1)
+                                    ->whereIn('jenis', ['karyawan', 'freelance'])
                                     ->where('user_id', Auth::id())
                                     ->where('tipe_kerja', 'wfh')
                                     ->first();

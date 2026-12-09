@@ -107,6 +107,8 @@ Route::group(['namespace' => 'App\Http\Controllers'], function()
             Route::post('/create', 'UserController@store')->name('users.store');
             Route::get('/{user}/edit', 'UserController@edit')->name('users.edit');
             Route::patch('/{user}/update', 'UserController@update')->name('users.update');
+            Route::patch('/{user}/password', 'UserController@updatePassword')
+                ->middleware('can:reset-user-password')->name('users.password.update');
             Route::delete('/{user}/delete', 'UserController@destroy')->name('users.destroy');
         });
 

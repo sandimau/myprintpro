@@ -7,6 +7,7 @@ use App\Models\Member;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Role;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 
@@ -55,7 +56,7 @@ class UserController extends Controller
 
     public function update(User $user, Request $request)
     {
-        $user->update($request->all());
+        $user->update($request->only('name', 'email'));
 
         $user->syncRoles($request->get('role'));
 
@@ -69,6 +70,26 @@ class UserController extends Controller
 
         return redirect()->route('users.index')
             ->withSuccess(__('User updated successfully.'));
+    }
+
+    public function updatePassword(User $user, Request $request)
+    {
+        $validated = $request->validate([
+            'password' => 'required|string|min:6|confirmed',
+            'password_confirmation' => 'required|string',
+        ]);
+
+        $user->password = Hash::make($validated['password']);
+        $user->setRememberToken(Str::random(60));
+        $user->save();
+
+        $message = 'Password untuk '.$user->name.' berhasil diganti.';
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message]);
+        }
+
+        return redirect()->route('users.index')->withSuccess($message);
     }
 
     public function destroy(User $user)

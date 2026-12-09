@@ -16,16 +16,28 @@ class WfhAttendanceAccessTest extends TestCase
     public function test_konten_can_open_and_submit_their_own_wfh_attendance(): void
     {
         foreach (['GET', 'POST'] as $method) {
-            $response = $this->accessAttendance($method, []);
+            foreach (['karyawan', 'freelance'] as $jenis) {
+                $response = $this->accessAttendance($method, ['jenis' => $jenis]);
 
-            $this->assertSame(200, $response->getStatusCode());
+                $this->assertSame(200, $response->getStatusCode());
+            }
         }
     }
 
     public function test_konten_cannot_access_other_or_ineligible_members_attendance(): void
     {
+        $invalidMembers = [
+            ['user_id' => 20],
+            ['tipe_kerja' => 'wfo'],
+            ['status' => 0],
+            ['jenis' => 'lainnya'],
+            ['jenis' => 'freelance', 'user_id' => 20],
+            ['jenis' => 'freelance', 'status' => 0],
+            ['jenis' => 'freelance', 'tipe_kerja' => 'wfo'],
+        ];
+
         foreach (['GET', 'POST'] as $method) {
-            foreach ([['user_id' => 20], ['tipe_kerja' => 'wfo'], ['status' => 0], ['jenis' => 'freelance']] as $attributes) {
+            foreach ($invalidMembers as $attributes) {
                 try {
                     $this->accessAttendance($method, $attributes);
                     $this->fail('Akses absensi seharusnya ditolak.');
