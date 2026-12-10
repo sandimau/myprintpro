@@ -15,7 +15,7 @@ class WfhAttendanceAccessTest extends TestCase
 {
     public function test_konten_can_open_and_submit_their_own_wfh_attendance(): void
     {
-        foreach (['GET', 'POST'] as $method) {
+        foreach (['GET', 'POST', 'PULANG'] as $method) {
             foreach (['karyawan', 'freelance'] as $jenis) {
                 $response = $this->accessAttendance($method, ['jenis' => $jenis]);
 
@@ -36,7 +36,7 @@ class WfhAttendanceAccessTest extends TestCase
             ['jenis' => 'freelance', 'tipe_kerja' => 'wfo'],
         ];
 
-        foreach (['GET', 'POST'] as $method) {
+        foreach (['GET', 'POST', 'PULANG'] as $method) {
             foreach ($invalidMembers as $attributes) {
                 try {
                     $this->accessAttendance($method, $attributes);
@@ -63,7 +63,9 @@ class WfhAttendanceAccessTest extends TestCase
             'tipe_kerja' => 'wfh',
         ], $attributes));
 
-        $request = Request::create('/admin/members/1/absenWfh', $method);
+        $request = $method === 'PULANG'
+            ? Request::create('/admin/members/1/absenWfh/pulang', 'POST')
+            : Request::create('/admin/members/1/absenWfh', $method);
         $request->setUserResolver(fn () => $user);
         $route = app('router')->getRoutes()->match($request);
         $route->bind($request);

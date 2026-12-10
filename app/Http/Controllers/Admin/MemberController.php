@@ -170,16 +170,17 @@ class MemberController extends Controller
             return back()->withErrors(['message' => 'Member ini bukan karyawan WFH.']);
         }
 
-        $sudahAbsenHariIni = Absensi::where('member_id', $member->id)
+        $absensiHariIni = Absensi::where('member_id', $member->id)
             ->whereDate('tanggal', Carbon::today())
-            ->exists();
+            ->first();
+        $sudahAbsenHariIni = $absensiHariIni !== null;
 
         $absensis = Absensi::where('member_id', $member->id)
             ->where('sumber', 'wfh')
             ->orderBy('tanggal', 'desc')
             ->paginate(10);
 
-        return view('admin.members.absen-wfh', compact('member', 'absensis', 'sudahAbsenHariIni'));
+        return view('admin.members.absen-wfh', compact('member', 'absensis', 'sudahAbsenHariIni', 'absensiHariIni'));
     }
 
     /**
@@ -230,6 +231,48 @@ class MemberController extends Controller
             : 'Absen WFH berhasil disimpan.';
 
         return redirect()->route('members.absenWfh', $member->id)->withSuccess(__($pesan));
+    }
+
+    public function absenWfhPulang(Request $request, Member $member)
+    {
+        abort_unless(
+            (int) $member->user_id === (int) $request->user()->id
+                || user_has_role_insensitive('super', 'manager'),
+            403
+        );
+        abort_unless(
+            $member->tipe_kerja === 'wfh'
+                && (int) $member->status === 1
+                && in_array($member->jenis, ['karyawan', 'freelance'], true),
+            403
+        );
+
+        $now = Carbon::now();
+        $absensi = Absensi::where('member_id', $member->id)
+            ->whereDate('tanggal', $now->toDateString())
+            ->where('sumber', 'wfh')
+            ->whereIn('jenis', ['hadir', 'terlambat'])
+            ->whereNotNull('jam_masuk')
+            ->first();
+
+        if (! $absensi) {
+            return back()->withErrors(['message' => 'Silakan absen masuk WFH hari ini terlebih dahulu.']);
+        }
+
+        if ($now->lt(Carbon::parse($now->toDateString().' '.$absensi->jam_masuk))) {
+            return back()->withErrors(['message' => 'Jam pulang tidak boleh lebih awal dari jam masuk.']);
+        }
+
+        $updated = Absensi::whereKey($absensi->id)
+            ->whereNull('jam_pulang')
+            ->update(['jam_pulang' => $now->format('H:i:s')]);
+
+        if (! $updated) {
+            return back()->withErrors(['message' => 'Absen pulang hari ini sudah tercatat.']);
+        }
+
+        return redirect()->route('members.absenWfh', $member->id)
+            ->withSuccess('Absen pulang WFH berhasil dicatat pukul '.$now->format('H:i:s').'.');
     }
 
     public function cuti(Member $member)

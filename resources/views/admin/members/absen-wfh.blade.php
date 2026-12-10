@@ -22,6 +22,21 @@
 
             @if($sudahAbsenHariIni)
                 <div class="alert alert-info">Absen untuk hari ini ({{ \Carbon\Carbon::today()->format('d/m/Y') }}) sudah tercatat.</div>
+                @if ($absensiHariIni->sumber === 'wfh' && $absensiHariIni->jam_masuk && in_array($absensiHariIni->jenis, ['hadir', 'terlambat'], true))
+                    <p class="mb-2">Jam masuk: <strong>{{ $absensiHariIni->jam_masuk }}</strong></p>
+                    @if ($absensiHariIni->jam_pulang)
+                        <div class="alert alert-success mb-0">
+                            Absen pulang sudah tercatat pukul <strong>{{ $absensiHariIni->jam_pulang }}</strong>.
+                        </div>
+                    @elseif ((int) $member->status === 1 && in_array($member->jenis, ['karyawan', 'freelance'], true)
+                        && ((int) $member->user_id === (int) auth()->id() || user_has_role_insensitive('super', 'manager')))
+                        <form method="POST" action="{{ route('members.absenWfhPulang', $member->id) }}">
+                            @csrf
+                            <p class="text-muted">Jam pulang dicatat otomatis sesuai waktu server saat tombol ditekan.</p>
+                            <button class="btn btn-primary" type="submit"><i class='bx bx-log-out'></i> Absen Pulang</button>
+                        </form>
+                    @endif
+                @endif
             @else
                 <form method="POST" action="{{ route('members.absenWfhStore', $member->id) }}">
                     @csrf
@@ -67,6 +82,7 @@
                         <tr>
                             <th>Tanggal</th>
                             <th>Jam Mulai</th>
+                            <th>Jam Pulang</th>
                             <th>Status</th>
                             <th>Keterangan</th>
                         </tr>
@@ -76,12 +92,13 @@
                             <tr>
                                 <td>{{ $item->tanggal ? \Carbon\Carbon::parse($item->tanggal)->format('d/m/Y') : '-' }}</td>
                                 <td>{{ $item->jam_masuk ?? '-' }}</td>
+                                <td>{{ $item->jam_pulang ?? '-' }}</td>
                                 <td><span class="badge bg-{{ $item->jenis == 'terlambat' ? 'warning' : 'success' }}">{{ ucfirst($item->jenis) }}</span></td>
                                 <td>{{ $item->keterangan ?? '-' }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="text-center">Belum ada riwayat absen WFH.</td>
+                                <td colspan="5" class="text-center">Belum ada riwayat absen WFH.</td>
                             </tr>
                         @endforelse
                     </tbody>

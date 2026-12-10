@@ -43,7 +43,7 @@ class RestrictKontenRole
                 $user->can('konten_jadwal_access') || $user->can('konten_proses_access'),
                 403
             );
-        } elseif ($request->routeIs('members.absenWfh', 'members.absenWfhStore')) {
+        } elseif ($request->routeIs('members.absenWfh', 'members.absenWfhStore', 'members.absenWfhPulang')) {
             $member = $request->route('member');
             abort_unless(
                 $member instanceof Member
