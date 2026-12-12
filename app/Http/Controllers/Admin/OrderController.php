@@ -609,10 +609,27 @@ class OrderController extends Controller
 
     public function invoice($order)
     {
-        $order = Order::where('id', $order)->with(['orderDetail', 'kontak.ar.member'])->firstOrFail();
+        $order = Order::where('id', $order)->with(['orderDetail', 'kontak.ar.member', 'cabang'])->firstOrFail();
         $sistems = Sistem::get()->pluck('isi', 'nama');
+
+        // Alamat kantor mengikuti cabang order. Jika order tidak punya alamat
+        // cabang, pakai cabang project session terkait, lalu alamat sistem.
+        $kantor = $order->cabang;
+        if (!$kantor || blank($kantor->alamat)) {
+            $kantorProject = ProjectMp::withoutGlobalScope('cabang')
+                ->where('order_id', $order->id)
+                ->with('cabang')
+                ->first()?->cabang;
+
+            if ($kantorProject && filled($kantorProject->alamat)) {
+                $kantor = $kantorProject;
+            }
+        }
+        $kantorNama = $kantor?->nama;
+        $kantorAlamat = $kantor?->alamat ?: ($sistems['Alamat'] ?? '');
+
         $member = Member::where('user_id', auth()->user()->id)->first();
-        return view('admin.orders.invoice', compact('order', 'sistems', 'member'));
+        return view('admin.orders.invoice', compact('order', 'sistems', 'member', 'kantorNama', 'kantorAlamat'));
     }
 
     public function unpaid(Request $request)

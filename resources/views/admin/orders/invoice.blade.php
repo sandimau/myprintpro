@@ -17,9 +17,9 @@
                 </div>
                 <div class="col-sm-12 col-lg-6">
                     <address class="mt-4">
-                        <h3 class="test"><b>Kantor </b></h3>
+                        <h3 class="test"><b>Kantor{{ $kantorNama ? ' ' . $kantorNama : '' }}</b></h3>
                         <p class="text-blue test">
-                            {{ $sistems['Alamat'] }}
+                            {{ $kantorAlamat }}
                         </p>
                     </address>
                 </div>
