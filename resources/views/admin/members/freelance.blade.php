@@ -45,6 +45,7 @@
                                     <th>umur</th>
                                     <th>lama kerja</th>
                                     <th>upah</th>
+                                    <th>Upah Sabtu</th>
                                     <th>upah <br>belum dibayar</th>
                                     <th>gaji</th>
                                     <th>wfh</th>
@@ -82,6 +83,9 @@
                                         </td>
                                         <td>
                                             {{ number_format($member->upah) ?? '' }}
+                                        </td>
+                                        <td>
+                                            {{ $member->upah_sabtu !== null ? number_format($member->upah_sabtu) : 'Sama dengan upah' }}
                                         </td>
                                         <td>
                                             @php

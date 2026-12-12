@@ -86,13 +86,21 @@ Create Member
                 @endif
             </div>
             <div class="form-group">
-                <label for="no_rek">upah</label>
+                <label for="upah">Upah</label>
                 <input class="form-control {{ $errors->has('upah') ? 'is-invalid' : '' }}" type="number" name="upah" id="upah" value="{{ old('upah', '') }}">
                 @if($errors->has('upah'))
                     <div class="invalid-feedback">
                         {{ $errors->first('upah') }}
                     </div>
                 @endif
+            </div>
+            <div class="form-group">
+                <label for="upah_sabtu">Upah Sabtu</label>
+                <input class="form-control {{ $errors->has('upah_sabtu') ? 'is-invalid' : '' }}" type="number" name="upah_sabtu" id="upah_sabtu" min="0" step="1" value="{{ old('upah_sabtu', '') }}">
+                @if($errors->has('upah_sabtu'))
+                    <div class="invalid-feedback">{{ $errors->first('upah_sabtu') }}</div>
+                @endif
+                <small class="text-muted">Upah untuk setengah hari kerja pada hari Sabtu. Jika kosong, memakai upah biasa.</small>
             </div>
             <div class="form-group">
                 <label for="lembur">lembur</label>

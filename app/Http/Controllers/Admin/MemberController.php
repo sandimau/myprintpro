@@ -385,6 +385,7 @@ class MemberController extends Controller
             'alamat' => 'nullable|string',
             'no_rek' => 'nullable|string',
             'upah' => 'nullable|numeric|min:0',
+            'upah_sabtu' => 'nullable|integer|min:0',
             'lembur' => 'nullable|numeric|min:0',
             'tipe_kerja' => 'nullable|in:wfo,wfh',
         ]);
@@ -426,6 +427,7 @@ class MemberController extends Controller
             'alamat' => 'nullable|string',
             'no_rek' => 'nullable|string',
             'upah' => 'nullable|numeric|min:0',
+            'upah_sabtu' => 'nullable|integer|min:0',
             'lembur' => 'nullable|numeric|min:0',
         ]);
 

@@ -70,9 +70,9 @@
                             @endforeach
                         </ul>
                     </div>
-                    <input type="hidden" id="total_tagihan" value="{{ $totalTagihan }}">
+                    <input type="hidden" id="total_tagihan" value="{{ $totalTagihan }}" data-ada-tagihan="1">
                 @else
-                    <input type="hidden" id="total_tagihan" value="0">
+                    <input type="hidden" id="total_tagihan" value="0" data-ada-tagihan="0">
                 @endif
                 <div class="form-group mb-3">
                     <label class="control-label ">Jumlah hari</label>
@@ -85,6 +85,23 @@
                         @endif
                     </div>
                 </div>
+                <div class="form-group mb-3">
+                    <label class="control-label" for="upah_sabtu">Upah Sabtu</label>
+                    <input readonly class="form-control" id="upah_sabtu" type="number"
+                        value="{{ $member->upah_sabtu ?? $member->upah }}">
+                </div>
+                @if($jumlahHari === 0)
+                    <div class="form-group mb-3">
+                        <label class="control-label" for="jumlah_hari_sabtu">Jumlah hari Sabtu</label>
+                        <input oninput="getTotal()" class="form-control @error('jumlah_hari_sabtu') is-invalid @enderror"
+                            name="jumlah_hari_sabtu" id="jumlah_hari_sabtu" type="number" min="0" step="1"
+                            value="{{ old('jumlah_hari_sabtu', 0) }}">
+                        @error('jumlah_hari_sabtu')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                        <small class="text-muted">Bagian dari jumlah hari di atas yang merupakan hari Sabtu.</small>
+                    </div>
+                @endif
                 <div class="form-group mb-3">
                     <label class="control-label ">Nilai Lain2</label>
                     <input onchange="getTotal()" type="number" class="form-control" name="jumlah_lain" id="jumlah_lain"
@@ -149,13 +166,16 @@
     <script>
         function getTotal() {
             let upah = parseInt(document.getElementById("upah").value) || 0;
+            let upahSabtu = parseInt(document.getElementById("upah_sabtu").value) || 0;
+            let jumlahHariSabtu = parseInt(document.getElementById("jumlah_hari_sabtu")?.value) || 0;
             let lembur = parseInt(document.getElementById("lembur").value) || 0;
             let jumlah_hari = parseInt(document.getElementById("jumlah_hari").value) || 0;
             let jumlah_lain = parseInt(document.getElementById("jumlah_lain").value) || 0;
             let kasbon = parseInt(document.getElementById("kasbon").value) || 0;
             let totalTagihan = parseInt(document.getElementById("total_tagihan").value) || 0;
             let totalSemua = document.getElementById('total');
-            let upahTotal = totalTagihan > 0 ? totalTagihan : (upah * jumlah_hari);
+            let adaTagihan = document.getElementById("total_tagihan").dataset.adaTagihan === '1';
+            let upahTotal = adaTagihan ? totalTagihan : (upah * (jumlah_hari - jumlahHariSabtu) + upahSabtu * jumlahHariSabtu);
             let total = upahTotal + lembur + jumlah_lain - kasbon;
             totalSemua.value = total;
         }

@@ -74,6 +74,10 @@
                                         <td>{{ $member->upah }}</td>
                                     </tr>
                                     <tr>
+                                        <th>Upah Sabtu</th>
+                                        <td>{{ $member->upah_sabtu !== null ? number_format($member->upah_sabtu) : 'Sama dengan upah' }}</td>
+                                    </tr>
+                                    <tr>
                                         <th>lembur</th>
                                         <td>{{ $member->lembur }}</td>
                                     </tr>

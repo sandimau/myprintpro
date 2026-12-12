@@ -200,13 +200,14 @@ class AbsensiController extends Controller
             $absensi = Absensi::create($data);
             $member = Member::find($data['member_id']);
 
-            // Freelance: buat tagihan upah (dari member.upah)
-            if ($member && $member->jenis === 'freelance' && $member->upah) {
+            // Freelance: gunakan tarif sesuai tanggal absensi, termasuk hari Sabtu.
+            if ($member && $member->jenis === 'freelance'
+                && ($member->upah || $member->upah_sabtu !== null)) {
                 FreelanceTagihan::create([
                     'member_id' => $member->id,
                     'absensi_id' => $absensi->id,
                     'tanggal' => $data['tanggal'],
-                    'nominal_upah' => (int) $member->upah,
+                    'nominal_upah' => $member->upahPadaTanggal($data['tanggal']),
                     'dibayar' => 'belum',
                     'keterangan' => 'Tagihan upah harian - absensi ' . $data['jenis'],
                 ]);

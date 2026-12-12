@@ -29,11 +29,18 @@ class FreelancePenggajianKasbonTest extends TestCase
             $table->string('nama_lengkap');
             $table->string('jenis')->default('freelance');
             $table->integer('upah');
+            $table->integer('upah_sabtu')->nullable();
             $table->integer('lembur');
             $table->softDeletes();
         });
+        Schema::create('akun_kategoris', function (Blueprint $table) {
+            $table->id();
+            $table->softDeletes();
+        });
+        DB::table('akun_kategoris')->insert(['id' => 1]);
         Schema::create('akun_details', function (Blueprint $table) {
             $table->id();
+            $table->unsignedBigInteger('akun_kategori_id')->default(1);
             $table->string('nama');
             $table->integer('saldo')->nullable();
             $table->softDeletes();
@@ -265,6 +272,56 @@ class FreelancePenggajianKasbonTest extends TestCase
         $slip = app(PenggajianController::class)->slip(\App\Models\Penggajian::findOrFail($penggajianId));
 
         $this->assertSame(2500000, $slip->getData()['gajiPokok']);
+    }
+
+    public function test_mixed_daily_rates_are_paid_and_preserved_on_the_slip(): void
+    {
+        [$memberId, $akunId] = $this->seedFreelance(50000, 100000);
+        DB::table('members')->where('id', $memberId)->update(['upah_sabtu' => 60000]);
+        DB::table('freelance_tagihans')->insert([
+            'member_id' => $memberId, 'tanggal' => '2026-12-12',
+            'nominal_upah' => 60000, 'dibayar' => 'belum',
+        ]);
+        DB::table('lemburs')->insert([
+            'member_id' => $memberId, 'dibayar' => 'belum', 'status' => 'approved', 'jam' => 1,
+        ]);
+
+        $form = app(PenggajianController::class)->createFreelance(Member::findOrFail($memberId));
+        $this->assertEquals(160000, $form->getData()['totalTagihan']);
+
+        $this->postJson('/admin/freelance/penggajian/create', [
+            'member_id' => $memberId, 'akun_detail_id' => $akunId,
+            'jumlah_hari' => 2, 'kasbon' => 50000, 'jumlah_lain' => 5000,
+        ])->assertOk();
+
+        $this->assertDatabaseHas('penggajians', ['pokok' => 2, 'total' => 135000]);
+        $this->assertDatabaseHas('buku_besars', ['kredit' => 135000]);
+        $this->assertDatabaseCount('freelance_tagihans', 2);
+        $this->assertSame(0, DB::table('freelance_tagihans')->where('dibayar', 'belum')->count());
+
+        DB::table('members')->where('id', $memberId)->update(['upah' => 200000, 'upah_sabtu' => 90000]);
+        $slip = app(PenggajianController::class)->slip(\App\Models\Penggajian::firstOrFail());
+        $this->assertSame(160000, $slip->getData()['gajiPokok']);
+    }
+
+    public function test_manual_pay_uses_saturday_rate_and_validates_day_count(): void
+    {
+        [$memberId, $akunId] = $this->seedFreelance(0, 100000);
+        DB::table('freelance_tagihans')->delete();
+        DB::table('members')->where('id', $memberId)->update(['upah_sabtu' => 60000]);
+        $payload = [
+            'member_id' => $memberId, 'akun_detail_id' => $akunId,
+            'jumlah_hari' => 3, 'jumlah_hari_sabtu' => 4,
+        ];
+        $this->postJson('/admin/freelance/penggajian/create', $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors('jumlah_hari_sabtu');
+        $this->assertDatabaseCount('penggajians', 0);
+
+        $payload['jumlah_hari_sabtu'] = 1;
+        $this->postJson('/admin/freelance/penggajian/create', $payload)->assertOk();
+        $this->assertDatabaseHas('penggajians', ['pokok' => 3, 'total' => 260000]);
+        $slip = app(PenggajianController::class)->slip(\App\Models\Penggajian::firstOrFail());
+        $this->assertSame(260000, $slip->getData()['gajiPokok']);
     }
 
     private function seedFreelance(int $saldoKasbon, int $nominalUpah): array

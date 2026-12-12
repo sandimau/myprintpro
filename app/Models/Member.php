@@ -93,6 +93,15 @@ class Member extends Model
         return $this->hasMany(FreelanceTagihan::class, 'member_id');
     }
 
+    public function upahPadaTanggal($tanggal): int
+    {
+        if (Carbon::parse($tanggal)->isSaturday()) {
+            return (int) ($this->upah_sabtu ?? $this->upah);
+        }
+
+        return (int) $this->upah;
+    }
+
     /**
      * Kolom tgl_gajian bisa berisi angka hari ("25"/"05") atau tanggal lengkap,
      * jadi selalu dinormalkan jadi angka hari 1-31.

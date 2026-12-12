@@ -38,6 +38,12 @@
                                                 <td class="text-right">{{ number_format($penggajian->member->upah, 0, ',', '.') }}</td>
                                             </tr>
                                         @endif
+                                        @if ($penggajian->member->upah_sabtu !== null)
+                                            <tr>
+                                                <td>Upah Sabtu</td>
+                                                <td class="text-right">{{ number_format($penggajian->member->upah_sabtu, 0, ',', '.') }}</td>
+                                            </tr>
+                                        @endif
                                     @endif
                                     @if ($penggajian->member->jenis !== 'freelance' || (float) $gajiPokok != 0)
                                     <tr>

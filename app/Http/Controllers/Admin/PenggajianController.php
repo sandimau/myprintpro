@@ -189,7 +189,8 @@ class PenggajianController extends Controller
     {
         $penggajian->load('member');
         $gajiPokok = $penggajian->member->jenis === 'freelance'
-            ? (int) $penggajian->member->upah * (int) $penggajian->pokok
+            ? (int) $penggajian->total + (int) $penggajian->kasbon
+                - (int) $penggajian->lembur - (int) $penggajian->jumlah_lain
             : $penggajian->pokok;
 
         return view('admin.penggajians.slip', compact('penggajian', 'gajiPokok'));
@@ -240,6 +241,7 @@ class PenggajianController extends Controller
             'member_id' => 'required|exists:members,id',
             'akun_detail_id' => 'required|exists:akun_details,id',
             'jumlah_hari' => 'required|integer|min:0',
+            'jumlah_hari_sabtu' => 'nullable|integer|min:0|lte:jumlah_hari',
             'jumlah_lain' => 'nullable|integer',
             'kasbon' => 'nullable|integer|min:0',
         ]);
@@ -257,9 +259,11 @@ class PenggajianController extends Controller
             $jumlahHari = $tagihansBelumDibayar->isNotEmpty()
                 ? $tagihansBelumDibayar->count()
                 : (int) $request->jumlah_hari;
+            $jumlahHariSabtu = (int) ($request->jumlah_hari_sabtu ?? 0);
             $upah = $tagihansBelumDibayar->isNotEmpty()
                 ? (int) $tagihansBelumDibayar->sum('nominal_upah')
-                : (int) $member->upah * $jumlahHari;
+                : (int) $member->upah * ($jumlahHari - $jumlahHariSabtu)
+                    + (int) ($member->upah_sabtu ?? $member->upah) * $jumlahHariSabtu;
             $jmlLembur = Lembur::where('member_id', $member->id)
                 ->where('dibayar', 'belum')->where('status', 'approved')->sum('jam');
             if ($jmlLembur > 0 && (int) $member->lembur <= 0) {
