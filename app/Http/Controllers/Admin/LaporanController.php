@@ -833,4 +833,79 @@ class LaporanController extends Controller
             'selected_bulan' => $bulan
         ]);
     }
+
+    public function operasionaldetailProduk(Request $request, $produk)
+    {
+        $bulan = $request->bulan ?? date('Y-m');
+        $pilihan_parts = explode('-', $bulan);
+        $thn = $pilihan_parts[0];
+        $bln = $pilihan_parts[1];
+        $kategori_id = $request->kategori;
+
+        $produkData = DB::table('produks as p')
+            ->join('produk_models as pm', 'pm.id', '=', 'p.produk_model_id')
+            ->join('produk_kategoris as pk', 'pk.id', '=', 'pm.kategori_id')
+            ->join('produk_kategori_utamas as pku', 'pku.id', '=', 'pk.kategori_utama_id')
+            ->where('p.id', $produk)
+            ->select(
+                'pku.nama as kategori_utama',
+                'pk.nama as kategori',
+                'pk.id as kategori_id',
+                DB::raw('CONCAT(COALESCE(pm.nama, ""), " ", COALESCE(p.nama, "")) as produk'),
+                'p.id as produk_id'
+            )
+            ->first();
+
+        abort_if(!$produkData, 404);
+
+        $query = DB::table('belanja_details as bd')
+            ->join('belanjas as b', 'b.id', '=', 'bd.belanja_id')
+            ->leftJoin('kontaks as k', 'k.id', '=', 'b.kontak_id')
+            ->leftJoin('cabangs as c', 'c.id', '=', 'b.cabang_id')
+            ->where('bd.produk_id', $produk)
+            ->whereYear('b.created_at', $thn)
+            ->whereMonth('b.created_at', $bln);
+
+        apply_cabang_constraint($query, 'b.cabang_id');
+
+        $transaksi = $query->select(
+            'b.id as belanja_id',
+            'b.nota',
+            'b.created_at',
+            'b.tanggal_beli',
+            'k.nama as supplier',
+            'c.nama as cabang',
+            'bd.jumlah',
+            'bd.harga',
+            'bd.keterangan',
+            DB::raw('COALESCE(bd.jumlah, 0) * COALESCE(bd.harga, 0) as subtotal')
+        )
+            ->orderBy('b.created_at', 'desc')
+            ->orderBy('b.id', 'desc')
+            ->get();
+
+        $total_qty = $transaksi->sum('jumlah');
+        $total_belanja = $transaksi->sum('subtotal');
+
+        // Generate months for dropdown
+        $bulanList = [];
+        $start_date = now()->startOfYear();
+        $end_date = now();
+
+        while ($start_date <= $end_date) {
+            $key = $start_date->format('Y-m');
+            $bulanList[$key] = $start_date->format('F Y');
+            $start_date->addMonth();
+        }
+
+        return view('admin.laporan.operasionaldetailproduk', [
+            'produk' => $produkData,
+            'transaksi' => $transaksi,
+            'total_qty' => $total_qty,
+            'total_belanja' => $total_belanja,
+            'bulan' => $bulanList,
+            'selected_kategori' => $kategori_id ?? $produkData->kategori_id,
+            'selected_bulan' => $bulan
+        ]);
+    }
 }

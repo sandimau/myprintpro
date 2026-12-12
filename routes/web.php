@@ -518,6 +518,7 @@ Route::group(['namespace' => 'App\Http\Controllers'], function()
             Route::get('/penggajian', 'LaporanController@penggajian')->name('laporan.penggajian');
             Route::get('/operasional', 'LaporanController@operasional')->name('laporan.operasional');
             Route::get('/operasionaldetail', 'LaporanController@operasionaldetail')->name('laporan.operasionaldetail');
+            Route::get('/operasionaldetail/produk/{produk}', 'LaporanController@operasionaldetailProduk')->name('laporan.operasionaldetail.produk');
 
             // hutang
             Route::get('/hutang', 'HutangController@index')->name('hutang.index');

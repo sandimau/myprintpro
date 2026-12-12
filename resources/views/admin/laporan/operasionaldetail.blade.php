@@ -24,6 +24,7 @@
             </div>
             <div class="card-body">
                 @include('layouts.includes.messages')
+                <div class="text-muted small mb-2">Klik nama produk untuk melihat rincian transaksi pembelian.</div>
                 <div class="table-responsive">
                     <table class="table table-striped">
                         <thead>
@@ -58,8 +59,12 @@
                                 <tr>
                                     <td>{{ $item->kategori_utama }}</td>
                                     <td>{{ $item->kategori }}</td>
-                                    <td>{{ $item->produk }}</td>
-                                    <td>{{ number_format($item->total_belanja, 0, ',', '.') }}</td>
+                                    <td>
+                                        <a href="{{ route('laporan.operasionaldetail.produk', $item->produk_id) }}?bulan={{ $selected_bulan }}&kategori={{ $selected_kategori }}">
+                                            {{ $item->produk }}
+                                        </a>
+                                    </td>
+                                    <td class="text-end">{{ number_format($item->total_belanja, 0, ',', '.') }}</td>
                                 </tr>
 
                                 @php
