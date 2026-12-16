@@ -51,6 +51,7 @@
         'admin/neraca*',
         'admin/labarugi*',
         'admin/laporan-bahan*',
+        'admin/laporan-setting-marketplace*',
         'admin/labakotor*',
         'admin/tunjangan*',
         'admin/penggajian*',
@@ -96,6 +97,7 @@
     $showPegawai = $user->can('member_access');
     $showAnalisa = $user->can('laporan_access');
     $showLaporan = $user->can('laporan_access');
+    $showLaporanSetting = $user->can('marketplace_access');
     $showOmzet = $user->can('omzet_access');
     $showUserMgmt = $user->hasAnyPermission(['user_access', 'level_access', 'bagian_access']);
     $showConfig = $user->hasAnyRole(['super', 'admin']);
@@ -709,7 +711,7 @@
         </li>
     @endif
 
-    @if ($showLaporan)
+    @if ($showLaporan || $showLaporanSetting)
         <li class="nav-group{{ $openLaporan ? ' show' : '' }}"
             aria-expanded="{{ $openLaporan ? 'true' : 'false' }}">
             <a class="nav-link nav-group-toggle" href="#">
@@ -775,6 +777,17 @@
                         </a>
                     </li>
                 @endcan
+                @if ($showLaporanSetting)
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('laporan.settingMarketplace', 'laporan.settingMarketplace.orders') ? 'active' : '' }}"
+                            href="{{ route('laporan.settingMarketplace') }}">
+                            <svg class="nav-icon">
+                                <use xlink:href="{{ asset('icons/coreui.svg#cil-chart-line') }}"></use>
+                            </svg>
+                            {{ __('Setting') }}
+                        </a>
+                    </li>
+                @endif
             </ul>
         </li>
     @endif

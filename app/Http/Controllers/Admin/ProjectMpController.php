@@ -13,6 +13,7 @@ use App\Models\Marketplace;
 use Illuminate\Http\Request;
 use App\Models\ProjectMpDetail;
 use App\Models\MarketplaceBuffer;
+use App\Services\ProjectMpSettingService;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\Response;
@@ -59,6 +60,26 @@ class ProjectMpController extends Controller
             compact('produksis', 'mps', 'isProduksiLevel'),
             $dashboardData
         ));
+    }
+
+    public function laporanSetting(ProjectMpSettingService $settings)
+    {
+        abort_if(Gate::denies('marketplace_access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+
+        return view('admin.projectmps.laporan-setting', [
+            'baris' => $settings->report(),
+        ]);
+    }
+
+    public function laporanSettingOrders(ProjectMpSettingService $settings, ?Pemproses $pemproses = null)
+    {
+        abort_if(Gate::denies('marketplace_access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+        abort_if($pemproses && $pemproses->kategori !== Pemproses::KATEGORI_SETTING, Response::HTTP_NOT_FOUND);
+
+        return view('admin.projectmps.laporan-setting-orders', [
+            'orders' => $settings->orders($pemproses),
+            'pemproses' => $pemproses,
+        ]);
     }
 
     private function loadDashboardData(): array

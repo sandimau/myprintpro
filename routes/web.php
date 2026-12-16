@@ -511,6 +511,8 @@ Route::group(['namespace' => 'App\Http\Controllers'], function()
             Route::get('/neraca', 'LaporanController@neraca')->name('laporan.neraca');
             Route::get('/labarugi', 'LaporanController@labarugi')->name('laporan.labarugi');
             Route::get('/laporan-bahan', 'LaporanController@bahan')->middleware('can:laporan_access')->name('laporan.bahan');
+            Route::get('/laporan-setting-marketplace', 'ProjectMpController@laporanSetting')->name('laporan.settingMarketplace');
+            Route::get('/laporan-setting-marketplace/orders/{pemproses?}', 'ProjectMpController@laporanSettingOrders')->whereNumber('pemproses')->name('laporan.settingMarketplace.orders');
             Route::get('/hutangbelanja', 'LaporanController@hutangBelanja')->name('laporan.hutangbelanja');
             Route::get('/labakotor', 'LaporanController@labakotor')->name('laporan.labakotor');
             Route::get('/labakotordetail', 'LaporanController@labakotordetail')->name('laporan.labakotordetail');
