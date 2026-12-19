@@ -77,8 +77,8 @@
                 <div class="form-group mb-3">
                     <label class="control-label ">Jumlah hari</label>
                     <div class="">
-                        <input onchange="getTotal()" class="form-control" name="jumlah_hari" id="jumlah_hari"
-                            type="number" value="{{ $jumlahHari }}"
+                        <input oninput="getTotal()" class="form-control" name="jumlah_hari" id="jumlah_hari"
+                            type="number" min="0" step="1" value="{{ $jumlahHari }}"
                             {{ $jumlahHari > 0 ? 'readonly' : '' }}>
                         @if($jumlahHari > 0)
                             <small class="text-muted">Diisi otomatis dari jumlah tagihan yang belum dibayar.</small>
@@ -100,6 +100,9 @@
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                         <small class="text-muted">Bagian dari jumlah hari di atas yang merupakan hari Sabtu.</small>
+                        <div class="text-danger small mt-1 d-none" id="jumlah_hari_sabtu_error">
+                            Jumlah hari Sabtu tidak boleh melebihi jumlah hari.
+                        </div>
                     </div>
                 @endif
                 <div class="form-group mb-3">
@@ -167,9 +170,17 @@
         function getTotal() {
             let upah = parseInt(document.getElementById("upah").value) || 0;
             let upahSabtu = parseInt(document.getElementById("upah_sabtu").value) || 0;
-            let jumlahHariSabtu = parseInt(document.getElementById("jumlah_hari_sabtu")?.value) || 0;
             let lembur = parseInt(document.getElementById("lembur").value) || 0;
             let jumlah_hari = parseInt(document.getElementById("jumlah_hari").value) || 0;
+            let jumlahHariSabtuInput = document.getElementById("jumlah_hari_sabtu");
+            let jumlahHariSabtu = parseInt(jumlahHariSabtuInput?.value) || 0;
+            let errorSabtu = document.getElementById("jumlah_hari_sabtu_error");
+            if (jumlahHariSabtuInput) {
+                jumlahHariSabtuInput.max = Math.max(0, jumlah_hari);
+                let melebihiJumlahHari = jumlahHariSabtu > jumlah_hari;
+                if (errorSabtu) errorSabtu.classList.toggle('d-none', !melebihiJumlahHari);
+                if (melebihiJumlahHari) jumlahHariSabtu = jumlah_hari;
+            }
             let jumlah_lain = parseInt(document.getElementById("jumlah_lain").value) || 0;
             let kasbon = parseInt(document.getElementById("kasbon").value) || 0;
             let totalTagihan = parseInt(document.getElementById("total_tagihan").value) || 0;
