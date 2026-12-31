@@ -31,7 +31,7 @@
     $openProduksiOrder = $activeOrderProses || $activeOrderProsesOnline || $activeOrderArsip || $activeOrderOnline;
     $openData = $navOpen('admin/kontaks*', 'admin/data-sops*');
     $openKeuangan =
-        $navOpen('admin/akunKategoris*', 'admin/akunDetails*', 'admin/belanja*', 'admin/hutang*', 'admin/kas', 'admin/pembayaran*', 'admin/aset-tetap*') ||
+        $navOpen('admin/akunKategoris*', 'admin/akunDetails*', 'admin/belanja*', 'admin/hutang*', 'admin/kas', 'admin/pembayaran*', 'admin/aset-tetap*', 'admin/sewa*') ||
         $activeBelumLunas;
     $openMarketplace =
         $navOpen('admin/projectmp*', 'admin/marketplaceProduk*', 'admin/marketplaces*', 'admin/marketplaceSyncStok*') ||
@@ -448,6 +448,14 @@
                     </li>
                 @endif
                 @if (!$isStockBahan && $user->can('keuangan'))
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('sewa.*') ? 'active' : '' }}" href="{{ route('sewa.index') }}">
+                            <svg class="nav-icon">
+                                <use xlink:href="{{ asset('icons/coreui.svg#cil-building') }}"></use>
+                            </svg>
+                            Sewa
+                        </a>
+                    </li>
                     <li class="nav-item">
                         <a class="nav-link {{ request()->is('hutang*') ? 'active' : '' }}"
                             href="{{ route('hutang.index') }}">

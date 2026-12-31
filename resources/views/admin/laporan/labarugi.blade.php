@@ -64,6 +64,11 @@
                                 <td>{{ number_format($beban, 0, ',', '.') }}</td>
                             </tr>
                             <tr>
+                                <td>Beban sewa</td>
+                                <td>0</td>
+                                <td>{{ number_format($bebanSewa, 0, ',', '.') }}</td>
+                            </tr>
+                            <tr>
                                 <td>
                                     <a href="{{ url('admin/penggajian') }}?bulan={{ request('bulan') ?? date('Y-m') }}">penggajian</a>
                                 </td>
@@ -98,7 +103,7 @@
                             <tr class="table-success">
                                 <td>saldo</td>
                                 <td>0</td>
-                                <td>{{ number_format($omzet - abs($hpp) - $opname - $beban - $gaji - $tunjangan - $total_potonganMP - $total_komplain - $totalGagalProduksi, 0, ',', '.') }}</td>
+                                <td>{{ number_format($omzet - abs($hpp) - $opname - $beban - $bebanSewa - $gaji - $tunjangan - $total_potonganMP - $total_komplain - $totalGagalProduksi, 0, ',', '.') }}</td>
                             </tr>
                         </tbody>
                     </table>

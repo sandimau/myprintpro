@@ -66,6 +66,8 @@ Route::get('/absensi/sync', [\App\Http\Controllers\Admin\AbsensiController::clas
 
 // Cron eksternal: penyusutan aset tetap bulanan.
 Route::get('/cron/aset-penyusutan', AsetPenyusutanController::class)->name('cron.aset.penyusutan');
+Route::get('/cron/sewa-amortisasi', \App\Http\Controllers\Cron\SewaAmortisasiController::class)
+    ->name('cron.sewa.amortisasi');
 
 // Cron eksternal: melengkapi kolom jam pulang absensi dari API absensi.
 Route::get('/cron/absensi-jam-pulang', AbsensiJamPulangController::class)->name('cron.absensi.jam.pulang');
@@ -529,6 +531,10 @@ Route::group(['namespace' => 'App\Http\Controllers'], function()
             Route::get('/hutang/{hutang}/detail', 'HutangController@detail')->name('hutang.detail');
             Route::get('/hutang/{hutang}/bayar', 'HutangController@bayar')->name('hutang.bayar');
             Route::post('/hutang/bayar', 'HutangController@bayarStore')->name('hutang.bayarStore');
+
+            // sewa
+            Route::resource('sewa', 'SewaController')->only(['index', 'create', 'store', 'show'])
+                ->parameters(['sewa' => 'sewa'])->middleware('can:keuangan');
 
             // aset tetap
             Route::get('/aset-tetap', 'AsetController@index')->name('aset.index');

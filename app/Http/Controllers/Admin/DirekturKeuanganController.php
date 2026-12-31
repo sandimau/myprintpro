@@ -35,7 +35,7 @@ class DirekturKeuanganController extends Controller
                 $join->on('bayar.hutang_id', '=', 'h.id');
             })
             ->leftJoin('kontaks as k', 'k.id', '=', 'h.kontak_id')
-            ->whereIn('h.jenis', ['hutang', 'belanja', 'belanja produksi'])
+            ->whereIn('h.jenis', ['hutang', 'belanja', 'belanja produksi', 'sewa'])
             ->where('h.tanggal', '<=', $akhirTanggal)
             ->select('h.id', 'h.tanggal', 'h.jenis', 'h.jumlah', 'h.detail_id', 'k.nama as kontak')
             ->selectRaw('COALESCE(bayar.sebelum, 0) as sebelum, COALESCE(bayar.periode, 0) as periode, COALESCE(bayar.dibayar, 0) as dibayar')
@@ -190,12 +190,12 @@ class DirekturKeuanganController extends Controller
                 ->groupBy('hutang_id');
             $base = DB::table('hutangs as h')->leftJoinSub($payments, 'p', function ($join) { $join->on('p.hutang_id', '=', 'h.id'); })
                 ->leftJoin('kontaks as k', 'k.id', '=', 'h.kontak_id')
-                ->whereIn('h.jenis', ['hutang', 'belanja', 'belanja produksi'])
+                ->whereIn('h.jenis', ['hutang', 'belanja', 'belanja produksi', 'sewa'])
                 ->where('h.tanggal', '<=', $akhir->toDateString());
             if ($metric === 'bayar') {
                 $rows = DB::table('hutang_details as d')->join('hutangs as h', 'h.id', '=', 'd.hutang_id')
                     ->leftJoin('kontaks as k', 'k.id', '=', 'h.kontak_id')
-                    ->whereIn('h.jenis', ['hutang', 'belanja', 'belanja produksi'])
+                    ->whereIn('h.jenis', ['hutang', 'belanja', 'belanja produksi', 'sewa'])
                     ->where('h.tanggal', '<=', $akhir->toDateString())
                     ->whereBetween('d.tanggal', [$awal->toDateString(), $akhir->toDateString()])
                     ->select('h.id', 'd.tanggal', 'h.jenis', 'k.nama as nama', 'd.jumlah as nilai')

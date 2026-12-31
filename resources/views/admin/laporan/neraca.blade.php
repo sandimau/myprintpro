@@ -47,6 +47,11 @@
                                 <td>0</td>
                             </tr>
                             <tr>
+                                <td>Sewa dibayar di muka</td>
+                                <td>{{ number_format($saldoSewa, 0, ',', '.') }}</td>
+                                <td>0</td>
+                            </tr>
+                            <tr>
                                 <td>Hutang</td>
                                 <td>0</td>
                                 <td>{{ number_format($total_hutang, 0, ',', '.') }}</td>
@@ -59,7 +64,7 @@
                             <tr class="table-success">
                                 <td>Laba</td>
                                 <td>0</td>
-                                <td>{{ number_format($kas + $stok + $total_order + $total_piutang - $total_hutang - abs($modal), 0, ',', '.') }}</td>
+                                <td>{{ number_format($kas + $stok + $total_order + $total_piutang + $saldoSewa - $total_hutang - abs($modal), 0, ',', '.') }}</td>
                             </tr>
                         </tbody>
                     </table>

@@ -7,9 +7,14 @@ use App\Models\Kontak;
 use App\Models\BukuBesar;
 use App\Models\AkunDetail;
 use App\Models\HutangDetail;
+use App\Models\ProdukSewa;
 use App\Services\Accounting\AsetAkunService;
+use App\Services\Accounting\JurnalService;
+use App\Services\Accounting\SewaService;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class HutangController extends Controller
 {
@@ -23,7 +28,7 @@ class HutangController extends Controller
         if ($jenis === 'piutang') {
             $query->where('jenis', 'piutang');
         } else {
-            $query->whereIn('jenis', ['hutang', 'belanja', 'belanja produksi', 'aset']);
+            $query->whereIn('jenis', ['hutang', 'belanja', 'belanja produksi', 'aset', 'sewa']);
             $jenis = 'hutang';
         }
 
@@ -37,7 +42,7 @@ class HutangController extends Controller
 
         $sisaExpr = 'jumlah - (SELECT COALESCE(SUM(jumlah), 0) FROM hutang_details WHERE hutang_details.hutang_id = hutangs.id)';
 
-        $totalHutang = Hutang::whereIn('jenis', ['hutang', 'belanja', 'belanja produksi', 'aset'])
+        $totalHutang = Hutang::whereIn('jenis', ['hutang', 'belanja', 'belanja produksi', 'aset', 'sewa'])
             ->whereRaw("$sisaExpr > 0")
             ->selectRaw("COALESCE(SUM($sisaExpr), 0) as total")
             ->value('total');
@@ -91,6 +96,10 @@ class HutangController extends Controller
 
     public function bayar(Hutang $hutang)
     {
+        if ($hutang->jenis === 'sewa') {
+            $this->authorize('keuangan');
+        }
+
         $hutang->load(['kontak', 'details.akun_detail']);
         $kas = AkunDetail::kas()->get();
 
@@ -107,7 +116,11 @@ class HutangController extends Controller
             'keterangan' => 'required|string',
         ]);
 
-        $hutang = Hutang::find($validated['hutang_id']);
+        $hutang = Hutang::findOrFail($validated['hutang_id']);
+
+        if ($hutang->jenis === 'sewa') {
+            return $this->bayarSewa($request, $hutang);
+        }
 
         HutangDetail::create($validated);
 
@@ -176,6 +189,45 @@ class HutangController extends Controller
         };
 
         return redirect()->route('hutang.bayar', $hutang)->with('success', $message);
+    }
+
+    private function bayarSewa(Request $request, Hutang $hutang)
+    {
+        $this->authorize('keuangan');
+
+        $data = $request->validate([
+            'akun_detail_id' => 'required|integer',
+            'tanggal' => 'required|date_format:Y-m-d|after_or_equal:' . $hutang->tanggal->toDateString() . '|before_or_equal:today',
+            'jumlah' => 'required|integer|min:1|max:2147483647',
+            'keterangan' => 'required|string|max:255',
+        ]);
+
+        DB::transaction(function () use ($hutang, $data) {
+            $hutang = Hutang::lockForUpdate()->findOrFail($hutang->id);
+            $sewa = ProdukSewa::withoutGlobalScope('cabang')->findOrFail($hutang->detail_id);
+            $jumlah = (int) $data['jumlah'];
+
+            if ($jumlah > $hutang->sisa) {
+                throw ValidationException::withMessages(['jumlah' => 'Pembayaran melebihi sisa hutang sewa.']);
+            }
+
+            $kas = app(SewaService::class)->kasPembayaran((int) $data['akun_detail_id'], $jumlah);
+            $detail = $hutang->details()->create($data);
+
+            app(JurnalService::class)->post([
+                'tanggal' => $data['tanggal'],
+                'source_type' => 'sewa_pembayaran_hutang',
+                'source_id' => $detail->id,
+                'keterangan' => 'Bayar hutang sewa #' . $sewa->id,
+                'cabang_id' => $sewa->cabang_id,
+                'idempoten_kunci' => 'sewa-bayar-hutang-' . $detail->id,
+            ], [
+                ['akun_detail_id' => $hutang->akun_detail_id, 'debet' => $jumlah, 'kode' => 'htg', 'detail_id' => $hutang->id],
+                ['akun_detail_id' => $kas->id, 'kredit' => $jumlah, 'kode' => 'htg', 'detail_id' => $hutang->id],
+            ]);
+        }, 3);
+
+        return redirect()->route('hutang.bayar', $hutang)->with('success', 'Hutang sewa berhasil dibayar.');
     }
 
     public function detail(Hutang $hutang)

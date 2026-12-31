@@ -101,7 +101,15 @@ class LaporanController extends Controller
         $modal = AkunDetail::modal();
 
         $piutang = Hutang::with('details')->where('jenis', '=', 'piutang')->get();
-        $hutang = Hutang::with('details')->whereIn('jenis', ['hutang', 'belanja'])->get();
+        $hutang = Hutang::with('details')->where(function ($query) {
+            $query->whereIn('jenis', ['hutang', 'belanja'])->orWhere(function ($sewa) {
+                $sewa->where('jenis', 'sewa')->where('tanggal', '<=', today()->toDateString());
+            });
+        })->get();
+        $saldoSewa = DB::table('produk_sewa_details')
+            ->where('tanggal', '<=', today()->toDateString())
+            ->selectRaw('COALESCE(SUM(debet) - SUM(kredit), 0) AS saldo')
+            ->value('saldo');
 
         $total_piutang = 0;
         $total_hutang = 0;
@@ -140,7 +148,7 @@ class LaporanController extends Controller
             $stok += ProdukStok::lastStok($item->id) * $item->produkModel->harga;
         }
 
-        return view('admin.laporan.neraca', compact('kas', 'modal', 'total_piutang', 'total_hutang', 'stok', 'total_order', 'total_orderMP'));
+        return view('admin.laporan.neraca', compact('kas', 'modal', 'total_piutang', 'total_hutang', 'stok', 'total_order', 'total_orderMP', 'saldoSewa'));
     }
 
     public function labarugi()
@@ -251,6 +259,13 @@ class LaporanController extends Controller
         // Biaya produk gagal dicatat terpisah dari HPP unit yang terjual.
         $awalGagal = \Carbon\Carbon::create((int) $thn, (int) $bln, 1)->startOfDay();
         $totalGagalProduksi = $this->totalKerugianGagalProduksi($awalGagal, $awalGagal->copy()->addMonth());
+        $sewaQuery = DB::table('produk_sewa_details as detail')
+            ->join('produk_sewas as sewa', 'sewa.id', '=', 'detail.sewa_id')
+            ->where('detail.kode', 'sst')
+            ->where('detail.tanggal', '>=', $awalGagal->toDateString())
+            ->where('detail.tanggal', '<', $awalGagal->copy()->addMonth()->toDateString());
+        apply_cabang_constraint($sewaQuery, 'sewa.cabang_id');
+        $bebanSewa = $sewaQuery->sum('detail.kredit');
 
         $omzet = $total_omzet + $total_omzetMp;
         $hpp = $total_hpp + $total_hppMp;
@@ -270,7 +285,7 @@ class LaporanController extends Controller
         // Reverse supaya bulan paling awal ada di atas
         $bulan = array_reverse($bulan_tmp, true);
 
-        return view('admin.laporan.labarugi', compact('omzet', 'hpp', 'opname', 'beban', 'gaji', 'tunjangan', 'bulan', 'total_potonganMP', 'total_komplain', 'totalGagalProduksi'));
+        return view('admin.laporan.labarugi', compact('omzet', 'hpp', 'opname', 'beban', 'gaji', 'tunjangan', 'bulan', 'total_potonganMP', 'total_komplain', 'totalGagalProduksi', 'bebanSewa'));
     }
 
     public function hutangBelanja(Request $request)
