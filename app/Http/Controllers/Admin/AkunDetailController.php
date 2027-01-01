@@ -7,6 +7,8 @@ use App\Models\AkunDetail;
 use App\Models\AkunKategori;
 use App\Models\BukuBesar;
 use App\Services\BukuBesarService;
+use App\Services\TutupBukuTahunanService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -88,16 +90,36 @@ class AkunDetailController extends Controller
         return back();
     }
 
-    public function bukubesar(AkunDetail $akunDetail)
+    public function bukubesar(AkunDetail $akunDetail, TutupBukuTahunanService $tutupBuku, BukuBesarService $bukuBesar)
     {
-        $saldo = app(BukuBesarService::class)->saldoTersedia($akunDetail->id);
+        $saldo = $bukuBesar->saldoTersedia($akunDetail->id);
         $bukubesars = BukuBesar::saldoAkun(['saldo' => $saldo])
             ->with('user')
             ->where('buku_besars.akun_detail_id', $akunDetail->id)
             ->orderBy('buku_besars.id', 'desc')
             ->paginate(15);
 
-        return view('admin.akundetails.bukubesar', compact('bukubesars', 'akunDetail'));
+        $akunModal = (int) $akunDetail->akun_kategori_id === 5;
+        $tahunBerjalan = (int) date('Y');
+        $saldoBawaan = $akunModal ? $bukuBesar->saldoBawaan($akunDetail->id, $tahunBerjalan) : null;
+        $labaDitahan = $akunModal ? $tutupBuku->labaDitahan($akunDetail->id) : collect();
+        $akumulasiLabaDitahan = 0;
+        foreach ($labaDitahan->sortBy('tanggal') as $index => $hasil) {
+            $akumulasiLabaDitahan += $hasil['nilai'];
+            $saldoSaatTutup = $bukuBesar->saldoTersedia($akunDetail->id, Carbon::parse($hasil['tanggal']));
+            $labaDitahan[$index] = $hasil + ['saldo' => abs($saldoSaatTutup) + $akumulasiLabaDitahan];
+        }
+        $totalModal = abs($saldo) + $akumulasiLabaDitahan;
+        if ($labaDitahan->isNotEmpty()) {
+            $bukubesars->through(function (BukuBesar $mutasi) use ($labaDitahan) {
+                $labaSampaiMutasi = $labaDitahan->where('tanggal', '<=', $mutasi->getRawOriginal('created_at'))->sum('nilai');
+                $mutasi->saldo_tampilan = abs($mutasi->saldo) + $labaSampaiMutasi;
+
+                return $mutasi;
+            });
+        }
+
+        return view('admin.akundetails.bukubesar', compact('bukubesars', 'akunDetail', 'labaDitahan', 'totalModal', 'saldoBawaan', 'tahunBerjalan'));
     }
 
     public function storeModalAwal(Request $request, AkunDetail $akunDetail, BukuBesarService $bukuBesarService)
@@ -113,7 +135,9 @@ class AkunDetailController extends Controller
 
             abort_unless((int) $akunDetail->akun_kategori_id === 5, 404);
 
-            if (BukuBesar::where('akun_detail_id', $akunDetail->id)->exists() || (float) $akunDetail->saldo !== 0.0) {
+            if (BukuBesar::where('akun_detail_id', $akunDetail->id)->exists()
+                || (float) $akunDetail->saldo !== 0.0
+                || $bukuBesarService->saldoTersedia($akunDetail->id) !== 0.0) {
                 throw ValidationException::withMessages([
                     'jumlah' => 'Modal awal hanya dapat diisi sebelum ada transaksi atau saldo pada akun ini.',
                 ]);

@@ -28,10 +28,11 @@
             </div>
             <div class="card-body">
                 @can('akun_kategori_create')
-                    @if ((int) $akunDetail->akun_kategori_id === 5 && $bukubesars->total() === 0 && (float) $akunDetail->saldo === 0.0)
+                    @if ((int) $akunDetail->akun_kategori_id === 5 && $bukubesars->total() === 0 && (float) $akunDetail->saldo === 0.0 && (float) ($saldoBawaan->saldo ?? 0) === 0.0)
                         <form method="POST" action="{{ route('akundetail.modalAwal.store', $akunDetail->id) }}" class="mb-4">
                             @csrf
-                            <label for="jumlah" class="form-label required">Nominal Modal Awal (Rp)</label>
+                            <label for="jumlah" class="form-label required">Setoran Modal Awal (Rp)</label>
+                            <p class="mb-2">Khusus setoran modal awal. Hasil tutup buku muncul otomatis di tabel.</p>
                             <div class="input-group">
                                 <input type="number" name="jumlah" id="jumlah" min="1" max="2147483647" step="1"
                                     value="{{ old('jumlah') }}" required
@@ -58,6 +59,18 @@
                             </tr>
                         </thead>
                         <tbody>
+                            @if ($bukubesars->onFirstPage())
+                                @foreach ($labaDitahan as $hasil)
+                                    <tr class="table-success">
+                                        <td>{{ $hasil['tanggal'] }}</td>
+                                        <td>Laba/rugi ditahan {{ $hasil['tahun'] }} <small>(hasil tutup laporan)</small></td>
+                                        <td>{{ number_format(max(0, $hasil['nilai']), 0, ',', '.') }}</td>
+                                        <td>{{ number_format(max(0, -$hasil['nilai']), 0, ',', '.') }}</td>
+                                        <td>{{ number_format($hasil['saldo'], 0, ',', '.') }}</td>
+                                        <td class="text-muted">—</td>
+                                    </tr>
+                                @endforeach
+                            @endif
                             @foreach ($bukubesars as $bukubesar)
                                 <tr>
                                     <td>{{ $bukubesar->created_at }}</td>
@@ -76,11 +89,30 @@
                                     </td>
                                     <td>{{ number_format($bukubesar->kredit, 0, ',', '.') }}</td>
                                     <td>{{ number_format($bukubesar->debet, 0, ',', '.') }}</td>
-                                    <td>{{ number_format($bukubesar->saldo, 0, ',', '.') }}</td>
+                                    <td>{{ number_format($bukubesar->saldo_tampilan ?? $bukubesar->saldo, 0, ',', '.') }}</td>
                                     <td>{{ $bukubesar->user->name ?? '-' }}</td>
                                 </tr>
                             @endforeach
+                            @if ($bukubesars->onFirstPage() && $saldoBawaan && (float) $saldoBawaan->saldo !== 0.0)
+                                <tr>
+                                    <td>{{ $tahunBerjalan }}-01-01</td>
+                                    <td>Saldo modal bawaan <small>(saldo akhir {{ $saldoBawaan->tahun }})</small></td>
+                                    <td class="text-muted">—</td>
+                                    <td class="text-muted">—</td>
+                                    <td>{{ number_format(abs($saldoBawaan->saldo), 0, ',', '.') }}</td>
+                                    <td class="text-muted">—</td>
+                                </tr>
+                            @endif
                         </tbody>
+                        @if ($labaDitahan->isNotEmpty())
+                            <tfoot>
+                                <tr class="fw-bold">
+                                    <th scope="row" colspan="4">Total modal termasuk laba/rugi ditahan</th>
+                                    <td>{{ number_format($totalModal, 0, ',', '.') }}</td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        @endif
                     </table>
                 </div>
             </div>

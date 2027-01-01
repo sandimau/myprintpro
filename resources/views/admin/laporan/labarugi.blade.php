@@ -103,7 +103,7 @@
                             <tr class="table-success">
                                 <td>saldo</td>
                                 <td>0</td>
-                                <td>{{ number_format($omzet - abs($hpp) - $opname - $beban - $bebanSewa - $gaji - $tunjangan - $total_potonganMP - $total_komplain - $totalGagalProduksi, 0, ',', '.') }}</td>
+                                <td>{{ number_format($labaBersih, 0, ',', '.') }}</td>
                             </tr>
                         </tbody>
                     </table>

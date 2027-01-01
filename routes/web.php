@@ -160,6 +160,10 @@ Route::group(['namespace' => 'App\Http\Controllers'], function()
                 ->middleware(['role:super', 'can:akun_detail_access'])->name('tutup-buku-tahunan.index');
             Route::post('/tutup-buku-tahunan', 'TutupBukuTahunanController@store')
                 ->middleware(['role:super', 'can:akun_detail_access'])->name('tutup-buku-tahunan.store');
+            Route::post('/tutup-buku-tahunan/penyesuaian', 'TutupBukuTahunanController@storePenyesuaian')
+                ->middleware(['role:super', 'can:akun_detail_access'])->name('tutup-buku-tahunan.penyesuaian.store');
+            Route::post('/tutup-buku-tahunan/laporan', 'TutupBukuTahunanController@storeLaporan')
+                ->middleware(['role:super', 'can:akun_detail_access'])->name('tutup-buku-tahunan.laporan.store');
 
             // member
             Route::resource('members', 'MemberController');

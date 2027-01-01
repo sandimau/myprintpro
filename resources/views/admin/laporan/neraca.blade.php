@@ -57,14 +57,28 @@
                                 <td>{{ number_format($total_hutang, 0, ',', '.') }}</td>
                             </tr>
                             <tr>
-                                <td>Modal</td>
+                                <td>{{ $labaDitahan->isEmpty() ? 'Modal' : 'Modal sebelum laba/rugi ditahan' }}</td>
                                 <td>0</td>
                                 <td>{{ number_format(abs($modal), 0, ',', '.') }}</td>
                             </tr>
+                            @foreach ($labaDitahan as $hasil)
+                                <tr>
+                                    <td>Laba/rugi ditahan {{ $hasil['tahun'] }} (semua cabang)</td>
+                                    <td>{{ number_format(max(0, -$hasil['nilai']), 0, ',', '.') }}</td>
+                                    <td>{{ number_format(max(0, $hasil['nilai']), 0, ',', '.') }}</td>
+                                </tr>
+                            @endforeach
+                            @if ($labaDitahan->isNotEmpty())
+                                <tr class="fw-bold">
+                                    <td>Total modal setelah laba/rugi ditahan</td>
+                                    <td>{{ number_format(max(0, -$totalModal), 0, ',', '.') }}</td>
+                                    <td>{{ number_format(max(0, $totalModal), 0, ',', '.') }}</td>
+                                </tr>
+                            @endif
                             <tr class="table-success">
-                                <td>Laba</td>
+                                <td>{{ $labaDitahan->isEmpty() ? 'Laba' : 'Selisih neraca setelah laba/rugi ditahan' }}</td>
                                 <td>0</td>
-                                <td>{{ number_format($kas + $stok + $total_order + $total_piutang + $saldoSewa - $total_hutang - abs($modal), 0, ',', '.') }}</td>
+                                <td>{{ number_format($kas + $stok + $total_order + $total_piutang + $saldoSewa - $total_hutang - $totalModal, 0, ',', '.') }}</td>
                             </tr>
                         </tbody>
                     </table>

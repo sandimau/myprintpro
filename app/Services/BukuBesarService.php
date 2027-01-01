@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\BukuBesar;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 class BukuBesarService
@@ -38,20 +39,7 @@ class BukuBesarService
         }
 
         $tahun = (int) date('Y');
-
-        $saldoTahunLalu = (float) (DB::table('akun_last_saldos')
-            ->where('akun_detail_id', $akun_detail_id)
-            ->where('tahun', '<', $tahun)
-            ->orderBy('tahun', 'desc')
-            ->value('saldo') ?? 0);
-
-        $mutasiTahunIni = (float) (DB::table('buku_besars')
-            ->where('akun_detail_id', $akun_detail_id)
-            ->whereYear('created_at', $tahun)
-            ->selectRaw('COALESCE(SUM(COALESCE(debet, 0) - COALESCE(kredit, 0)), 0) as saldo')
-            ->value('saldo') ?? 0);
-
-        $saldo = $saldoTahunLalu + $mutasiTahunIni;
+        $saldo = $this->saldoTersedia($akun_detail_id);
 
         $payload = [
             'saldo' => $saldo,
@@ -81,23 +69,28 @@ class BukuBesarService
             ->update(['saldo' => $saldo]);
     }
 
-    public function saldoTersedia($akun_detail_id): float
+    public function saldoTersedia($akun_detail_id, ?CarbonInterface $sampai = null): float
     {
-        $tahun = (int) date('Y');
-
-        $saldoTahunLalu = (float) (DB::table('akun_last_saldos')
-            ->where('akun_detail_id', $akun_detail_id)
-            ->where('tahun', '<', $tahun)
-            ->orderBy('tahun', 'desc')
-            ->value('saldo') ?? 0);
+        $tahun = $sampai?->year ?? (int) date('Y');
+        $saldoTahunLalu = (float) ($this->saldoBawaan($akun_detail_id, $tahun)?->saldo ?? 0);
 
         $mutasiTahunIni = (float) (DB::table('buku_besars')
             ->where('akun_detail_id', $akun_detail_id)
             ->whereYear('created_at', $tahun)
+            ->when($sampai, fn ($query) => $query->where('created_at', '<=', $sampai))
             ->selectRaw('COALESCE(SUM(COALESCE(debet, 0) - COALESCE(kredit, 0)), 0) as saldo')
             ->value('saldo') ?? 0);
 
         return $saldoTahunLalu + $mutasiTahunIni;
+    }
+
+    public function saldoBawaan(int $akunDetailId, int $tahun): ?object
+    {
+        return DB::table('akun_last_saldos')
+            ->where('akun_detail_id', $akunDetailId)
+            ->where('tahun', '<', $tahun)
+            ->orderByDesc('tahun')
+            ->first(['tahun', 'saldo']);
     }
 
     private function buatMutasi(array $data): BukuBesar

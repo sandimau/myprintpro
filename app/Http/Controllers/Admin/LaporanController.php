@@ -6,7 +6,6 @@ use DateTime;
 use App\Models\Order;
 use App\Models\Belanja;
 use App\Models\Hutang;
-use App\Models\Komplain;
 use App\Models\Produk;
 use App\Models\ProjectMp;
 use App\Models\Tunjangan;
@@ -16,11 +15,14 @@ use App\Models\ProdukStok;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
+use App\Services\BukuBesarService;
+use App\Services\LaporanLabaRugiService;
+use App\Services\TutupBukuTahunanService;
 use SebastianBergmann\CodeCoverage\Report\Xml\Project;
 
 class LaporanController extends Controller
 {
-    public function bahan(Request $request)
+    public function bahan(Request $request, LaporanLabaRugiService $labaRugi)
     {
         $request->validate(['bulan' => ['nullable', 'date_format:Y-m']]);
         $bulan = $request->input('bulan', now()->format('Y-m'));
@@ -80,25 +82,18 @@ class LaporanController extends Controller
                 return $item;
             });
 
-        $totalGagalProduksi = $this->totalKerugianGagalProduksi($awal, $akhir);
+        $totalGagalProduksi = $labaRugi->kerugianGagalProduksi($awal, $akhir);
 
         return view('admin.laporan.bahan', compact('data', 'bulan', 'totalGagalProduksi'));
     }
 
-    private function totalKerugianGagalProduksi(\Carbon\Carbon $awal, \Carbon\Carbon $akhir)
-    {
-        $query = DB::table('gagal_produksis')
-            ->where('tanggal', '>=', $awal->toDateString())
-            ->where('tanggal', '<', $akhir->toDateString());
-        apply_cabang_constraint($query, 'gagal_produksis.cabang_id');
-
-        return $query->sum('kerugian');
-    }
-
-    public function neraca()
+    public function neraca(TutupBukuTahunanService $tutupBuku, BukuBesarService $bukuBesar)
     {
         $kas = AkunDetail::TotalKas();
-        $modal = AkunDetail::modal();
+        $modal = AkunDetail::where('akun_kategori_id', 5)->pluck('id')
+            ->sum(fn ($akunId) => $bukuBesar->saldoTersedia($akunId));
+        $labaDitahan = $tutupBuku->labaDitahan();
+        $totalModal = abs($modal) + $labaDitahan->sum('nilai');
 
         $piutang = Hutang::with('details')->where('jenis', '=', 'piutang')->get();
         $hutang = Hutang::with('details')->where(function ($query) {
@@ -148,127 +143,14 @@ class LaporanController extends Controller
             $stok += ProdukStok::lastStok($item->id) * $item->produkModel->harga;
         }
 
-        return view('admin.laporan.neraca', compact('kas', 'modal', 'total_piutang', 'total_hutang', 'stok', 'total_order', 'total_orderMP', 'saldoSewa'));
+        return view('admin.laporan.neraca', compact('kas', 'modal', 'labaDitahan', 'totalModal', 'total_piutang', 'total_hutang', 'stok', 'total_order', 'total_orderMP', 'saldoSewa'));
     }
 
-    public function labarugi()
+    public function labarugi(Request $request, LaporanLabaRugiService $labaRugi)
     {
-        $bulan = request('bulan') ?? date('Y-m');
-        $pilihan_parts = explode('-', $bulan);
-        $thn = $pilihan_parts[0];
-        $bln = $pilihan_parts[1];
-
-        // Omzet dari Order (total sudah include ongkir-diskon, exclude produksi batal)
-        $total_omzet = Order::whereYear('created_at', $thn)
-            ->whereMonth('created_at', $bln)
-            ->sum('total');
-
-        // Omzet dari ProjectMP (total sudah include ongkir-diskon, exclude produksi batal)
-        $total_omzetMp = ProjectMp::whereYear('created_at', $thn)
-            ->whereMonth('created_at', $bln)
-            ->sum('total');
-
-        // HPP tetap dari order_details (produksi_id <> 4)
-        $totalHppQuery = DB::table('order_details')
-            ->selectRaw('sum(ABS(COALESCE(NULLIF(order_details.hpp, 0), produks.hpp)) * order_details.jumlah) as total_hpp')
-            ->join('orders', 'order_details.order_id', '=', 'orders.id')
-            ->join('produks', 'order_details.produk_id', '=', 'produks.id')
-            ->where('order_details.harga', '>', 0)
-            ->where(function ($q) {
-                $q->where('order_details.produksi_id', '<>', 4)
-                  ->orWhereNull('order_details.produksi_id');
-            })
-            ->whereYear('orders.created_at', $thn)
-            ->whereMonth('orders.created_at', $bln);
-        apply_cabang_constraint($totalHppQuery, 'orders.cabang_id');
-        $total_hpp = $totalHppQuery->value('total_hpp') ?? 0;
-
-        // HPP tetap dari project_mp_details (produksi_id <> 4)
-        $totalHppMpQuery = DB::table('project_mp_details')
-            ->selectRaw('sum(ABS(COALESCE(NULLIF(project_mp_details.hpp, 0), produks.hpp)) * project_mp_details.jumlah) as total_hpp')
-            ->join('project_mps', 'project_mp_details.project_id', '=', 'project_mps.id')
-            ->join('produks', 'project_mp_details.produk_id', '=', 'produks.id')
-            ->where('project_mp_details.harga', '>', 0)
-            ->where(function ($q) {
-                $q->where('project_mp_details.produksi_id', '<>', 4)
-                  ->orWhereNull('project_mp_details.produksi_id');
-            })
-            ->whereYear('project_mps.created_at', $thn)
-            ->whereMonth('project_mps.created_at', $bln);
-        apply_cabang_constraint($totalHppMpQuery, 'project_mps.cabang_id');
-        $total_hppMp = $totalHppMpQuery->value('total_hpp') ?? 0;
-
-        $opnameQuery = ProdukStok::selectRaw('sum(hpp * COALESCE(tambah,0) - hpp * COALESCE(kurang,0)) as total_opname')
-            ->where('kode', 'opn')
-            ->whereYear('created_at', $thn)
-            ->whereMonth('created_at', $bln);
-        apply_cabang_constraint($opnameQuery, 'produk_stoks.cabang_id');
-        $opname = $opnameQuery->first();
-
-        $opname = abs( $opname->total_opname );
-
-        $bebanQuery = DB::table('produks')
-            ->selectRaw('sum(belanja_details.harga*jumlah) as total,
-            produk_kategoris.nama as kategori,kategori_id')
-            ->join('produk_models', 'produk_model_id', '=', 'produk_models.id')
-            ->join('belanja_details', 'produk_id', '=', 'produks.id')
-            ->join('belanjas', 'belanja_details.belanja_id', '=', 'belanjas.id')
-            ->join('produk_kategoris', 'produk_kategoris.id', '=', 'kategori_id')
-            ->join('produk_kategori_utamas', 'produk_kategori_utamas.id', '=', 'kategori_utama_id')
-            ->whereYear('belanjas.created_at', $thn)
-            ->whereMonth('belanjas.created_at', $bln)
-            ->whereNull('produk_models.stok');
-        apply_cabang_constraint($bebanQuery, 'belanjas.cabang_id');
-        $beban = $bebanQuery->first()->total;
-
-        $potongan = Order::select('id', 'total', 'bayar', DB::raw('(total - bayar) AS sisa_pembayaran'))
-            ->whereRaw('(total - bayar) > 0')
-            ->whereNotNull('marketplace')
-            ->where('bayar', '>', 0)
-            ->whereYear('created_at', $thn)
-            ->whereMonth('created_at', $bln)
-            ->get();
-
-        $potonganMp = ProjectMp::select('id', 'total', 'bersih', DB::raw('(total - bersih) AS sisa_pembayaran'))
-            ->whereRaw('(total - bersih) > 0')
-            ->where('bersih', '>', 0)
-            ->whereYear('created_at', $thn)
-            ->whereMonth('created_at', $bln)
-            ->get();
-
-        $total_potonganMP = 0;
-        $total_potonganMP = $potongan->sum('sisa_pembayaran') + $potonganMp->sum('sisa_pembayaran');
-
-        $gaji = Penggajian::selectRaw('sum(total+kasbon) as total_gaji')
-            ->whereYear('created_at', $thn)
-            ->whereMonth('created_at', $bln)
-            ->first()->total_gaji;
-
-        $tunjangan = Tunjangan::selectRaw('sum(jumlah) as total_tunjangan')
-            ->whereYear('created_at', $thn)
-            ->whereMonth('created_at', $bln)
-            ->first()->total_tunjangan;
-
-        // Kerugian penggantian komplain yang sudah disetujui pada bulan berjalan.
-        $komplainQuery = Komplain::approved()
-            ->whereYear('approved_at', $thn)
-            ->whereMonth('approved_at', $bln);
-        apply_cabang_constraint($komplainQuery, 'komplains.cabang_id');
-        $total_komplain = $komplainQuery->sum('kerugian');
-
-        // Biaya produk gagal dicatat terpisah dari HPP unit yang terjual.
-        $awalGagal = \Carbon\Carbon::create((int) $thn, (int) $bln, 1)->startOfDay();
-        $totalGagalProduksi = $this->totalKerugianGagalProduksi($awalGagal, $awalGagal->copy()->addMonth());
-        $sewaQuery = DB::table('produk_sewa_details as detail')
-            ->join('produk_sewas as sewa', 'sewa.id', '=', 'detail.sewa_id')
-            ->where('detail.kode', 'sst')
-            ->where('detail.tanggal', '>=', $awalGagal->toDateString())
-            ->where('detail.tanggal', '<', $awalGagal->copy()->addMonth()->toDateString());
-        apply_cabang_constraint($sewaQuery, 'sewa.cabang_id');
-        $bebanSewa = $sewaQuery->sum('detail.kredit');
-
-        $omzet = $total_omzet + $total_omzetMp;
-        $hpp = $total_hpp + $total_hppMp;
+        $request->validate(['bulan' => ['nullable', 'date_format:Y-m']]);
+        $periode = \Carbon\Carbon::createFromFormat('!Y-m', $request->input('bulan') ?? now()->format('Y-m'));
+        $laporan = $labaRugi->bulanan($periode);
 
         $bulan = [];
         $tahun_skr = date('Y');
@@ -285,7 +167,7 @@ class LaporanController extends Controller
         // Reverse supaya bulan paling awal ada di atas
         $bulan = array_reverse($bulan_tmp, true);
 
-        return view('admin.laporan.labarugi', compact('omzet', 'hpp', 'opname', 'beban', 'gaji', 'tunjangan', 'bulan', 'total_potonganMP', 'total_komplain', 'totalGagalProduksi', 'bebanSewa'));
+        return view('admin.laporan.labarugi', $laporan + compact('bulan'));
     }
 
     public function hutangBelanja(Request $request)
